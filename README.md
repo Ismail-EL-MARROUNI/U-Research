@@ -87,7 +87,7 @@ Une fenêtre de commande s’ouvre. Au premier lancement, U-Research peut instal
 
 L’interface s’ouvre ensuite dans votre navigateur par défaut : Microsoft Edge, Google Chrome ou un autre navigateur installé sur votre ordinateur. **Gardez la fenêtre de commande ouverte pendant que vous utilisez U-Research.**
 
- Si le message `Cliquer sur une touche du clavier pour continuer` pendant le premier lancement, il faut cliquer sur une touche de clavier, Powershell se ferme, relancer le fichier `Lancer.bat`, l'installation continuera normalement et l'interface Web du projet s'ouvre.
+ Si le message `Cliquer sur une touche du clavier pour continuer` apparait pendant le premier lancement, il faut cliquer sur une touche de clavier, Powershell se ferme, relancer le fichier `Lancer.bat`, l'installation continuera normalement et l'interface Web du projet s'ouvre.
 
 Les prochains lancements se font de la même manière : ouvrez le dossier du projet et double-cliquez sur `Lancer.bat`.
 
@@ -103,7 +103,7 @@ Pour arrêter l’application :
 
 U-Research s’arrête. Vous pouvez ensuite fermer son onglet dans le navigateur.
 
-> **Remarque :** fermer uniquement l’onglet U-Research ne suffit pas à arrêter l’application. La fenêtre de commande et le serveur local restent actifs tant que vous ne les arrêtez pas dans Pwershell.
+> **Remarque :** fermer uniquement l’onglet U-Research ne suffit pas à arrêter l’application. La fenêtre de commande et le serveur local restent actifs tant que vous ne les arrêtez pas dans Powershell par Ctrl + C.
 
 ## Fonctionnalités
 

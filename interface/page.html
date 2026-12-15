@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U-Research | Assistant de recherche scientifique</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;background:#fff;color:#0f172a;overflow-x:hidden}
+.hidden{display:none!important}
+button{font-family:inherit}
+/* ---------- vidéo d'introduction ---------- */
+.intro-overlay{position:fixed;inset:0;width:100vw;height:100vh;background:#fff;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .6s ease,visibility .6s ease}
+.intro-overlay.gone{opacity:0;visibility:hidden;pointer-events:none}
+.intro-overlay video{width:100vw;height:100vh;object-fit:contain;object-position:center center;background:#fff;display:block}
+.skip-intro-btn{position:fixed;bottom:28px;right:32px;padding:10px 20px;background:rgba(11,37,69,.08);color:#0b2545;border:1px solid rgba(11,37,69,.2);border-radius:50px;font-size:13.5px;font-weight:600;cursor:pointer;z-index:10000;transition:all .2s}
+.skip-intro-btn:hover{background:#f25c05;color:#fff;border-color:#f25c05}
+/* ---------- connexion ---------- */
+.login-card{width:100vw;min-height:100vh;background:#fff;display:flex;position:relative;overflow:hidden}
+.left-panel{flex:1.38;min-height:100vh;position:relative;background:linear-gradient(180deg,rgba(165,195,225,.72) 0%,rgba(45,95,145,.35) 45%,rgba(15,35,60,.38) 100%),url('/assets/pergola.jpg') center bottom/cover no-repeat;display:flex;flex-direction:column;justify-content:space-between;padding:36px 44px;color:#fff}
+.left-panel::after{content:"";position:absolute;bottom:0;left:0;width:260px;height:120px;background:#f25c05;clip-path:polygon(0 0,0 100%,100% 100%);z-index:2;pointer-events:none}
+.top-logos{display:flex;align-items:center;gap:24px;z-index:3}
+.logo-emines-img{height:84px;width:auto;object-fit:contain;mix-blend-mode:multiply}
+.logo-divider{width:2.5px;height:88px;background:#16325c}
+.logo-um6p-img{height:102px;width:auto;object-fit:contain;mix-blend-mode:multiply}
+.brand-center{text-align:center;margin:auto 0;padding-bottom:40px;z-index:3;display:flex;flex-direction:column;align-items:center}
+.einstein-logo-img{width:150px;height:150px;margin-bottom:12px;filter:drop-shadow(0 12px 28px rgba(5,25,55,.45))}
+.einstein-logo-img.ready{opacity:1}
+.brand-title{font-size:46px;font-weight:800;letter-spacing:-.5px;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.brand-title .orange-u{color:#ff6b00}
+.brand-subtitle{font-size:16px;font-weight:500;margin-top:6px;line-height:1.4;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.right-panel{flex:1;min-height:100vh;background:#f8fafc;padding:56px;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:4;border-top-left-radius:36px;border-bottom-left-radius:36px;margin-left:-28px;box-shadow:-12px 0 32px rgba(0,0,0,.08)}
+.welcome-header h1{font-size:30px;font-weight:800;color:#0b2545;line-height:1.2}
+.welcome-header .highlight{color:#f25c05;display:block;font-size:34px}
+.welcome-header p{color:#475569;font-size:14.5px;margin:10px 0 24px;line-height:1.45}
+.input-group{position:relative;margin-bottom:16px}
+.input-group input{width:100%;padding:15px 46px 15px 48px;border:1.5px solid #e2e8f0;border-radius:50px;font-size:14px;font-family:inherit;color:#1e293b;background:#fff;outline:none;transition:all .25s}
+.input-group input:focus{border-color:#f25c05;box-shadow:0 0 0 4px rgba(242,92,5,.12)}
+.input-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:#475569;display:flex;align-items:center;pointer-events:none}
+.toggle-password{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:#64748b;cursor:pointer;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%}
+.toggle-password:hover{color:#0b2545;background:#f1f5f9}
+.btn-primary{width:100%;padding:15px;margin-top:8px;background:linear-gradient(90deg,#f25c05,#ff7b00);color:#fff;border:none;border-radius:50px;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 20px rgba(242,92,5,.32);transition:transform .15s,box-shadow .2s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(242,92,5,.42)}
+.btn-primary:active{transform:scale(.97)}
+.separator{display:flex;align-items:center;text-align:center;color:#94a3b8;font-size:13px;margin:16px 0 8px}
+.separator::before,.separator::after{content:"";flex:1;border-bottom:1px solid #e2e8f0}
+.separator span{padding:0 12px}
+.forgot-link{display:block;text-align:center;color:#0056d2;font-size:13.5px;font-weight:600;text-decoration:underline;margin-bottom:14px;padding:6px 10px;cursor:pointer}
+.forgot-link:hover{color:#f25c05}
+.btn-secondary{width:100%;padding:14px;background:#fff;color:#0b2545;border:1.5px solid #1e3a5f;border-radius:50px;font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s}
+.btn-secondary:hover{background:#0b2545;color:#fff}
+.loginmsg{min-height:20px;margin:2px 4px 6px;font-size:13px;color:#b3261e;line-height:1.4}
+.loginmsg.info{color:#0b2545}
+.toast-message{position:fixed;bottom:24px;right:24px;max-width:min(420px,90vw);background:#0b2545;color:#fff;padding:14px 22px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:0 10px 25px rgba(0,0,0,.25);border-left:4px solid #f25c05;opacity:0;transform:translateY(20px);pointer-events:none;transition:all .3s;z-index:20000;line-height:1.4}
+.toast-message.show{opacity:1;transform:translateY(0)}
+/* ---------- application ---------- */
+.app-layout{display:flex;width:100vw;height:100vh;background:#fff;overflow:hidden}
+.sidebar{width:265px;min-width:265px;background:#092c52;color:#fff;display:flex;flex-direction:column;padding:22px 16px 16px;position:relative;z-index:30;height:100vh}
+.brand-header{display:flex;flex-direction:column;align-items:center;margin-bottom:18px}
+.sidebar-einstein{width:58px;height:58px;margin-bottom:8px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.sidebar-einstein.ready{opacity:1}
+.sidebar-brand-title{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.sidebar-brand-title .orange-u{color:#ff6b00}
+.new-chat-btn{width:100%;padding:12px 16px;background:#f25c05;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:10px;cursor:pointer;box-shadow:0 6px 16px rgba(242,92,5,.3);transition:transform .15s,background .2s;margin-bottom:14px}
+.new-chat-btn:hover{background:#ff6b00;transform:translateY(-1px)}
+.nav-menu{display:flex;flex-direction:column;gap:4px;margin-bottom:16px}
+.nav-item{width:100%;padding:10px 14px;background:transparent;color:#e2e8f0;border:none;border-radius:10px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left}
+.nav-item:hover,.nav-item.active{background:rgba(255,255,255,.1);color:#fff}
+.recent-section{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#hist{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+.recent-title{flex:none;font-size:12px;font-weight:600;color:#94a3b8;padding:0 10px 8px}
+.hsearch{width:100%;margin:0 0 8px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-size:13px;outline:none;font-family:inherit}
+.hsearch::placeholder{color:#94a3b8}
+.recent-list{display:flex;flex-direction:column;gap:3px}
+.recent-item{width:100%;padding:9px 10px 9px 12px;background:transparent;color:#cbd5e1;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:10px;cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;border:none}
+.recent-item:hover,.recent-item.on{background:rgba(255,255,255,.1);color:#fff}
+.recent-item svg{flex:none}
+.recent-item span{overflow:hidden;text-overflow:ellipsis;flex:1}
+.recent-item .del{flex:none;opacity:0;background:none;border:none;color:#cbd5e1;font-size:17px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px}
+.recent-item:hover .del{opacity:1}
+.recent-item .del:hover{color:#fff;background:rgba(255,255,255,.18)}
+.recent-empty{padding:8px 12px;font-size:12.5px;color:#94a3b8}
+.sec-h{margin:14px 0 8px;font-size:15px;color:#0b2545}
+.th-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.th-tile{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid #d6e0ec;border-radius:14px;background:#fff;cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,box-shadow .15s}
+.th-tile:hover{border-color:#1e5aa8}
+.th-tile.on{border-color:#ff6b00;box-shadow:0 0 0 3px rgba(255,107,0,.15)}
+.th-tile svg{width:32px;height:32px;color:#1e5aa8;flex:none}
+.th-tile b{display:block;font-size:15px;color:#0b2545}
+.th-tile small{color:#64748b;font-size:12.5px}
+.th-tab-wrap{margin-top:10px;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#fff}
+.th-tab-wrap h4{margin:0;padding:10px 14px;background:#f1f5fb;font-size:14px;color:#0b2545;border-bottom:1px solid #e2e8f0}
+table.th-tab{width:100%;border-collapse:collapse;font-size:13.5px}
+table.th-tab th{text-align:left;font-weight:600;color:#475569;padding:8px 12px;border-bottom:1px solid #e2e8f0;background:#fafcff}
+table.th-tab td{padding:9px 12px;border-bottom:1px solid #eef2f7;vertical-align:top}
+table.th-tab td.act{white-space:nowrap;text-align:right}
+table.th-tab td.act button{margin-left:6px}
+table.th-tab td.act button{padding:6px 14px;font-size:12.5px;border-radius:50px;font-weight:700;cursor:pointer}
+table.th-tab td.act button.dng{background:#fff;color:#b3261e;border:1.5px solid #b3261e}
+table.th-tab td.act button.dng:hover{background:#fdecea}
+table.th-tab td:first-child{max-width:340px}
+.err-txt{color:#b3261e;font-weight:600}
+.ok-txt{color:#157347}
+.sortbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
+.sortbar .meta{flex:1;min-width:200px}
+.sortbar .lbl{font-size:13px;font-weight:600;color:#0b2545}
+.sortbar select{padding:8px 12px;border-radius:10px;border:1px solid #d6e0ec;background:#fff;font:inherit;font-size:13.5px;color:#0b2545}
+.hist-search{position:relative;flex:none;margin:0 4px 12px;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#9fb3cc}
+.hist-search:focus-within{border-color:#ff6b00;background:rgba(255,255,255,.12)}
+.hist-search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-size:13.5px}
+.hist-search input::placeholder{color:#9fb3cc}
+.recent-item small{display:block;font-size:11px;color:#9fb3cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-profile-wrapper{position:relative;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);margin-top:8px}
+.user-profile-btn{width:100%;padding:8px 10px;background:transparent;color:#fff;border:none;border-radius:12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.user-profile-btn:hover{background:rgba(255,255,255,.08)}
+.user-info{display:flex;align-items:center;gap:10px;min-width:0}
+.avatar-badge{width:34px;height:34px;border-radius:50%;background:#f25c05;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.user-name{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-menu{position:absolute;bottom:58px;left:0;right:0;background:#0f3a68;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:6px;box-shadow:0 10px 25px rgba(0,0,0,.35);display:none;flex-direction:column;gap:2px}
+.profile-menu.open{display:flex}
+.profile-menu .pmail{padding:8px 12px 6px;font-size:12px;color:#94a3b8;word-break:break-all}
+.profile-menu button{width:100%;padding:9px 12px;background:transparent;color:#fff;border:none;border-radius:8px;font-size:13px;text-align:left;cursor:pointer}
+.profile-menu button:hover{background:rgba(255,255,255,.12)}
+.main-content{flex:1;min-width:0;height:100vh;background:#fff;padding:18px 44px 20px;display:flex;flex-direction:column}
+.top-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex:none}
+.menu-btn{display:none;background:#092c52;color:#fff;border:none;border-radius:10px;width:40px;height:40px;cursor:pointer;align-items:center;justify-content:center}
+.header-logos{display:flex;align-items:center;gap:16px;margin-left:auto}
+.header-emines-img{height:46px;width:auto;object-fit:contain;mix-blend-mode:multiply}
+.header-divider{width:2px;height:42px;background:#16325c}
+.header-um6p-img{height:54px;width:auto;object-fit:contain;mix-blend-mode:multiply}
+#scroller{flex:1;overflow-y:auto;min-height:0;padding:2px 4px 8px}
+.hero-banner{width:100%;height:200px;border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.08);margin-bottom:22px}
+.hero-banner img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-text{text-align:center;margin-bottom:20px}
+.hero-text h1{font-size:28px;font-weight:800;color:#092c52;margin-bottom:6px}
+.hero-text p{font-size:14.5px;color:#475569}
+.action-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:12px}
+.action-card{background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;padding:20px 14px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;cursor:pointer;transition:all .2s;user-select:none}
+.action-card:hover{border-color:#f25c05;box-shadow:0 10px 22px rgba(242,92,5,.1);transform:translateY(-2px)}
+.action-card.on{border-color:#f25c05;background:#fff6f0}
+.action-card svg{width:34px;height:34px;color:#f25c05}
+.action-card span{font-size:13.5px;font-weight:600;color:#1e293b;line-height:1.35}
+/* conversation */
+.bub{max-width:min(780px,92%);padding:12px 16px;border-radius:16px;margin:0 0 6px;font-size:14.5px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.bub.bot.md{white-space:normal;max-width:min(980px,97%)}
+.md>*:first-child{margin-top:0}.md>*:last-child{margin-bottom:0}
+.md p{margin:0 0 9px}.md h3{font-size:17px;color:#092c52;margin:14px 0 8px}.md h4{font-size:14.5px;color:#092c52;margin:14px 0 6px;padding-bottom:3px;border-bottom:2px solid #fde6d6}
+.md ul{margin:0 0 10px 0;padding-left:20px}.md li{margin:2px 0}.md hr{border:none;border-top:1px solid #dbe3ee;margin:12px 0}
+.md code{background:#e8eef6;border-radius:5px;padding:1px 5px;font-size:.92em}
+.md .tbl-wrap{overflow-x:auto;margin:10px 0 14px;border:1px solid #d6dfeb;border-radius:12px;background:#fff}
+.md table.mdt{border-collapse:collapse;width:100%;min-width:620px;font-size:13.5px;line-height:1.5}
+.md table.mdt thead th{background:#092c52;color:#fff;text-align:left;padding:10px 12px;font-weight:600;vertical-align:top;border-left:1px solid #1b4373}
+.md table.mdt thead th:first-child{border-left:none;width:130px}
+.md table.mdt td,.md table.mdt th.rh{padding:9px 12px;border-top:1px solid #e3eaf3;vertical-align:top;text-align:left}
+.md table.mdt th.rh{background:#f4f7fb;color:#092c52;font-weight:700;border-right:1px solid #e3eaf3}
+.md table.mdt tbody tr:nth-child(even) td{background:#fafcff}
+.md table.mdt th,.md table.mdt td{overflow-wrap:break-word;word-break:normal}
+.md table.mdt thead th{overflow-wrap:normal;hyphens:none}
+.ind-row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:12px}
+.ind-row label{display:flex;flex-direction:column;font-size:12.5px;font-weight:600;color:#475569;gap:4px}
+.ind-row input{padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:12px;font-size:14px;font-family:inherit;outline:none}
+.ind-row input:focus{border-color:#f25c05}
+@media(max-width:700px){.ind-row{grid-template-columns:1fr}}
+.bub.user{margin-left:auto;background:#092c52;color:#fff;border-bottom-right-radius:5px}
+.bub.bot{background:#f1f5f9;color:#0f172a;border-bottom-left-radius:5px;border-left:3px solid #f25c05}
+.bub.err{background:#fdecea;color:#b3261e;border-left-color:#b3261e}
+.bub.wait{color:#475569;font-style:italic}
+.bub .fl{display:block;font-size:12.5px;opacity:.85;margin-bottom:6px}
+.bub .fl a{color:inherit;text-decoration:underline;cursor:pointer}
+.acts{display:flex;gap:8px;margin:0 0 16px 4px}
+.acts button{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:5px 11px;font-size:12.5px;color:#334155;cursor:pointer}
+.acts button:hover{border-color:#f25c05;color:#f25c05}
+#msgList{display:flex;flex-direction:column;padding-top:6px}
+/* zone de saisie */
+.composer{flex:none;padding-top:6px}
+.modebar,.attached,.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chip{display:flex;align-items:center;gap:8px;background:#fff6f0;border:1px solid #f9c9a8;color:#7c2d05;border-radius:50px;padding:5px 8px 5px 12px;font-size:12.5px;font-weight:600;max-width:100%}
+.chip.file{background:#eef4fb;border-color:#c6d9ee;color:#092c52}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.chip button{background:none;border:none;font-size:16px;line-height:1;color:inherit;cursor:pointer;padding:0 3px;border-radius:50%}
+.quick button{background:#fff;border:1.5px solid #092c52;color:#092c52;border-radius:50px;padding:7px 15px;font-size:13px;font-weight:600;cursor:pointer}
+.quick button:hover{background:#092c52;color:#fff}
+.fullopt{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#475569;margin:0 0 8px 4px;cursor:pointer}
+.fullopt input{accent-color:#f25c05}
+.hint{min-height:16px;font-size:12.5px;color:#b45309;margin:0 0 6px 8px}
+.prompt-bar{width:100%;background:#fff;border:1.5px solid #e2e8f0;border-radius:50px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(15,23,42,.05);transition:border-color .2s,box-shadow .2s}
+.prompt-bar:focus-within,.main-content.drag .prompt-bar{border-color:#f25c05;box-shadow:0 8px 24px rgba(242,92,5,.12)}
+.attach-btn{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:#64748b;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.attach-btn:hover{background:#f1f5f9;color:#092c52}
+.prompt-bar input{flex:1;min-width:0;border:none;outline:none;font-size:14.5px;font-family:inherit;color:#0f172a;background:transparent}
+.send-btn{width:44px;height:44px;border-radius:50%;border:none;background:#f25c05;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(242,92,5,.35);transition:transform .15s,background .2s,opacity .2s;flex:none}
+.send-btn:hover{background:#ff6b00;transform:scale(1.04)}
+.send-btn.off{opacity:.45;cursor:default}
+.sinput{width:100%;padding:12px 16px;border:1.5px solid #e2e8f0;border-radius:50px;font-size:14.5px;outline:none;font-family:inherit;margin-bottom:12px}
+.sinput:focus{border-color:#f25c05}
+.recent-item .spin{flex:none;font-size:11px;color:#ffb27a}
+.foot{font-size:11.5px;color:#94a3b8;text-align:center;margin-top:7px}
+
+/* articles scientifiques / thèses EMINES */
+.sci-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.sci-grid label{font-size:11.5px;font-weight:700;color:#475569;display:flex;flex-direction:column;gap:3px}
+.sci-grid .span3{grid-column:span 3}.sci-grid .span2{grid-column:span 2}.sci-grid .span4{grid-column:span 4}
+.sci-grid input,.sci-grid select,.sci-ta{border:1.5px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:13.5px;font-family:inherit;outline:none;background:#fff;color:#0f172a;width:100%}
+.sci-grid input:focus,.sci-grid select:focus,.sci-ta:focus{border-color:#f25c05}
+.sci-ta{min-height:92px;resize:vertical;margin-bottom:10px}
+.srcs{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#334155;margin-bottom:10px}
+.srcs label{display:flex;align-items:center;gap:5px;font-weight:600}
+.sci-act{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.paper{border:1px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.paper h4{font-size:14.5px;color:#092c52;margin-bottom:4px;line-height:1.35}
+.paper h4 a{color:inherit;text-decoration:none}.paper h4 a:hover{color:#f25c05;text-decoration:underline}
+.paper .meta{font-size:12.5px;color:#64748b;margin-bottom:6px}
+.paper .abs{font-size:13px;color:#334155;line-height:1.5;margin-bottom:8px;cursor:pointer}
+.badge{display:inline-block;background:#fff3e8;color:#c2410c;border-radius:50px;padding:2px 9px;font-size:11.5px;font-weight:700;margin-right:6px}
+.badge.b{background:#e8f1fb;color:#092c52}
+.pbtn{display:flex;gap:6px;flex-wrap:wrap}
+.pbtn button,.pbtn a{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;color:#334155;text-decoration:none}
+.pbtn button:hover,.pbtn a:hover{border-color:#f25c05;color:#f25c05}
+.sci-note{font-size:12.5px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 11px;margin-bottom:8px}
+.sci-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;font-size:14px;line-height:1.6;color:#0f172a;margin-bottom:12px;white-space:pre-wrap}
+.sci-prog{height:8px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin:6px 0 10px}.sci-prog i{display:block;height:100%;background:#f25c05;transition:width .4s}
+.sci-det{margin:12px 0;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px}.sci-det summary{cursor:pointer;font-weight:700;font-size:13.5px;color:#092c52}
+.pass{font-size:12.5px;color:#475569;background:#f8fafc;border-left:3px solid #f25c05;padding:7px 10px;margin:6px 0;white-space:pre-wrap;max-height:130px;overflow:auto;border-radius:0 8px 8px 0}
+@media (max-width:700px){.sci-grid{grid-template-columns:1fr 1fr}.sci-grid .span2,.sci-grid .span4{grid-column:span 2}}
+/* fenêtres */
+.modal{position:fixed;inset:0;background:rgba(9,44,82,.55);z-index:5000;display:flex;align-items:center;justify-content:center;padding:18px}
+.box{background:#fff;border-radius:20px;width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
+.box.wide{width:min(860px,100%)}
+.box-h{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 12px;border-bottom:1px solid #e2e8f0}
+.box-h h2{font-size:18px;color:#092c52;font-weight:800}
+.box-h .x{background:none;border:none;font-size:26px;line-height:1;color:#64748b;cursor:pointer;border-radius:8px;padding:0 8px}
+.box-h .x:hover{background:#f1f5f9}
+.box-b{padding:16px 22px 22px;overflow-y:auto}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{background:#f1f5f9;border:none;border-radius:50px;padding:8px 18px;font-size:13.5px;font-weight:600;color:#334155;cursor:pointer}
+.tabs button.on{background:#092c52;color:#fff}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:8px}
+.row .nm{flex:1;min-width:0}
+.row .nm b{display:block;font-size:13.5px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm small{font-size:12px;color:#64748b}
+.row button{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:6px 11px;font-size:12.5px;cursor:pointer;color:#334155;white-space:nowrap}
+.row button:hover{border-color:#f25c05;color:#f25c05}
+.row button.dng:hover{border-color:#b3261e;color:#b3261e}
+.empty{padding:26px 10px;text-align:center;color:#64748b;font-size:14px}
+.viewer{white-space:pre-wrap;font-size:14px;line-height:1.6;color:#0f172a;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;max-height:52vh;overflow-y:auto}
+.vact{display:flex;gap:8px;margin-top:12px}
+.btn-o{background:#f25c05;color:#fff;border:none;border-radius:50px;padding:10px 20px;font-size:13.5px;font-weight:700;cursor:pointer}
+.btn-o:hover{background:#ff6b00}
+.btn-l{background:#fff;color:#092c52;border:1.5px solid #092c52;border-radius:50px;padding:9px 18px;font-size:13.5px;font-weight:700;cursor:pointer}
+.btn-l:hover{background:#092c52;color:#fff}
+.seg{display:flex;gap:8px;margin:8px 0 10px}
+.seg button{flex:1;padding:11px 10px;border-radius:12px;border:1.5px solid #e2e8f0;background:#fff;font-size:13.5px;font-weight:600;color:#334155;cursor:pointer}
+.seg button small{font-weight:500;font-size:11.5px;color:#64748b}
+.seg button.on{border-color:#f25c05;background:#fff6f0;color:#7c2d05}
+.small{font-size:13px;color:#475569;line-height:1.5;margin:6px 0}
+.small.ok{color:#157347}.small.err{color:#b3261e}
+.keyrow{display:flex;gap:8px;margin-top:6px}
+.keyrow input{flex:1;padding:11px 14px;border:1.5px solid #e2e8f0;border-radius:50px;font-size:14px;outline:none;font-family:inherit}
+.keyrow input:focus{border-color:#f25c05}
+.tools-title{font-size:12.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin:6px 2px 8px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:10px}
+.tool{background:#092c52;color:#fff;border:none;border-radius:14px;padding:13px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;transition:background .2s,transform .15s}
+.tool:hover{background:#f25c05;transform:translateY(-2px)}
+.tool b{font-size:13.5px}.tool small{font-size:12px;opacity:.8}
+.cancelbtn{display:block;margin-top:10px;background:#fff;border:1.5px solid #b3261e;color:#b3261e;border-radius:50px;padding:6px 16px;font-size:12.5px;font-weight:700;cursor:pointer;font-style:normal}
+.cancelbtn:hover{background:#b3261e;color:#fff}
+.cancelbtn:disabled{opacity:.6;cursor:default}
+.scrim{display:none}
+@media (max-width:1024px){.action-cards,.tools{grid-template-columns:repeat(2,1fr)}.main-content{padding:16px 22px 16px}}
+@media (max-width:820px){
+ .login-card{flex-direction:column}
+ .left-panel{min-height:380px;padding:28px 24px;flex:none}
+ .logo-emines-img{height:62px}.logo-um6p-img{height:76px}.logo-divider{height:68px}.einstein-logo-img{width:110px;height:110px}.brand-title{font-size:36px}
+ .right-panel{min-height:auto;margin-left:0;margin-top:-24px;border-radius:28px 28px 0 0;padding:36px 24px 44px}
+}
+@media (max-width:768px){
+ .sidebar{position:fixed;left:0;top:0;transform:translateX(-102%);transition:transform .25s}
+ .sidebar.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.4)}
+ .scrim.open{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20}
+ .menu-btn{display:flex}
+ .main-content{padding:12px 14px}
+ .hero-banner{height:140px}.hero-text h1{font-size:21px}
+ .action-cards{grid-template-columns:1fr 1fr;gap:10px}.action-card{padding:14px 8px}
+ .header-emines-img{height:34px}.header-um6p-img{height:40px}.header-divider{height:32px}
+}
+
+/* ---------- thème visuel v3 ---------- */
+:root{--navy:#092c52;--orange:#f25c05;--line:#e3e9f2}
+.main-content{background:linear-gradient(180deg,#fff 0%,#f6f9fd 100%)}
+.sidebar{background:linear-gradient(185deg,#0b3463 0%,#08254a 55%,#061d3b 100%);box-shadow:4px 0 26px rgba(8,37,74,.2)}
+.brand-header{padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sidebar-brand-title{font-size:23px}
+.new-chat-btn{background:linear-gradient(90deg,#f25c05,#ff7b1a);box-shadow:0 8px 20px rgba(242,92,5,.35)}
+.nav-item{position:relative;transition:background .15s,transform .15s}
+.nav-item:hover{transform:translateX(2px)}
+.recent-title{text-transform:uppercase;letter-spacing:.6px;font-size:11px}
+.recent-item{transition:background .15s}
+.recent-item.on{background:rgba(255,255,255,.14);box-shadow:inset 3px 0 0 var(--orange)}
+.hero-banner{border-radius:20px;box-shadow:0 14px 34px rgba(9,44,82,.16)}
+.hero-text h1{letter-spacing:-.4px}
+.action-card{border:1px solid var(--line);box-shadow:0 2px 10px rgba(15,23,42,.04);border-radius:18px}
+.action-card svg{background:#fff1e8;border-radius:14px;padding:9px;width:46px;height:46px;box-sizing:border-box}
+.action-card:hover{border-color:#f7b88f}
+.tools-title{color:#475569}
+.tool{background:#fff;color:var(--navy);border:1px solid var(--line);border-left:4px solid var(--orange);box-shadow:0 2px 10px rgba(15,23,42,.04)}
+.tool small{color:#64748b;opacity:1}
+.tool:hover{background:#fff7f1;color:var(--navy);transform:translateY(-2px);box-shadow:0 10px 22px rgba(242,92,5,.13)}
+.bub{border-radius:18px;line-height:1.6}
+.bub.user{background:linear-gradient(135deg,#0f407a,#092c52);box-shadow:0 6px 16px rgba(9,44,82,.22)}
+.bub.bot{background:#fff;border:1px solid var(--line);border-left:4px solid var(--orange);box-shadow:0 6px 18px rgba(15,23,42,.06)}
+.bub.err{background:#fdecea;border-color:#f3c3be;border-left-color:#b3261e}
+.bub.wait{background:#fff7f1;border-color:#fbd9bf;border-left-color:var(--orange)}
+.prompt-bar{box-shadow:0 10px 30px rgba(9,44,82,.10);border-color:#d9e2ee}
+.send-btn{background:linear-gradient(135deg,#f25c05,#ff7b1a)}
+.quick button{border-width:1.5px;border-color:#c9d6e6;color:var(--navy);background:#fff}
+.quick button:hover{background:var(--navy);border-color:var(--navy);color:#fff}
+.paper{border-radius:16px;box-shadow:0 2px 10px rgba(15,23,42,.04)}
+.box{border-radius:20px}
+.tabs button.on{background:linear-gradient(135deg,#0f407a,#092c52)}
+.toast-message{left:50%;right:auto;bottom:96px;transform:translate(-50%,12px)}
+.toast-message.show{transform:translate(-50%,0)}
+@media(max-width:820px){.einstein-logo-img{width:90px;height:90px}}
+</style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='17' fill='%230d3a6b'/%3E%3Cpath d='M19 14v21a13 13 0 0 0 26 0V14' fill='none' stroke='%23fff' stroke-width='6.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='26' r='6.2' fill='none' stroke='%23ff7a1a' stroke-width='3.6'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<div id="intro" class="intro-overlay">
+  <video id="introVideo" autoplay muted playsinline preload="auto"><source src="/assets/intro.mp4" type="video/mp4"></video>
+  <button type="button" id="skipIntroBtn" class="skip-intro-btn">Passer →</button>
+</div>
+
+<!-- ============ CONNEXION ============ -->
+<main id="login" class="login-card">
+  <section class="left-panel">
+    <div class="top-logos">
+      <img src="/assets/logo_emines.png" alt="EMINES" class="logo-emines-img">
+      <div class="logo-divider"></div>
+      <img src="/assets/logo_um6p.png" alt="UM6P" class="logo-um6p-img">
+    </div>
+    <div class="brand-center">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo U-Research" id="einsteinLogo" class="einstein-logo-img ready"><defs><linearGradient id="lgA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b7be0"/><stop offset="1" stop-color="#0a2d57"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="17" fill="url(#lgA)" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><path d="M19 14v21a13 13 0 0 0 26 0V14" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><circle cx="32" cy="26" r="6.2" fill="none" stroke="#ff7a1a" stroke-width="3.6"/><path d="M36.4 30.4 39.6 33.6" stroke="#ff7a1a" stroke-width="3.6" stroke-linecap="round"/></svg>
+      <div class="brand-title"><span class="orange-u">U</span>-Research</div>
+      <p class="brand-subtitle">Votre assistant intelligent<br>pour la recherche scientifique</p>
+    </div>
+  </section>
+  <section class="right-panel">
+    <div class="welcome-header">
+      <h1>Bienvenue sur <span class="highlight">U-Research</span></h1>
+      <p>Connectez-vous pour accéder à votre assistant de recherche.</p>
+    </div>
+    <form id="loginForm" autocomplete="on">
+      <div class="input-group">
+        <span class="input-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
+        <input type="email" id="email" placeholder="Adresse e-mail institutionnelle (@um6p.ma)" required autocomplete="username">
+      </div>
+      <div class="input-group">
+        <span class="input-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <input type="password" id="password" placeholder="Mot de passe" required autocomplete="current-password">
+        <button type="button" class="toggle-password" id="togglePassword" aria-label="Afficher ou masquer le mot de passe"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <div class="input-group hidden" id="confirmRow">
+        <span class="input-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+        <input type="password" id="confirm" placeholder="Confirmez le mot de passe" autocomplete="new-password">
+      </div>
+      <div id="loginMsg" class="loginmsg"></div>
+      <button type="submit" class="btn-primary" id="loginBtn"><span id="loginBtnTxt">Se connecter</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    </form>
+    <div class="separator"><span>ou</span></div>
+    <a class="forgot-link" id="forgotBtn" role="button" tabindex="0">Mot de passe oublié ?</a>
+    <button type="button" class="btn-secondary" id="createAccountBtn">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+      Créer un compte
+    </button>
+  </section>
+</main>
+
+<!-- ============ APPLICATION ============ -->
+<div id="app" class="app-layout hidden">
+  <div id="scrim" class="scrim"></div>
+  <aside id="side" class="sidebar">
+    <div class="brand-header">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo U-Research" id="sidebarEinstein" class="sidebar-einstein ready"><defs><linearGradient id="lgB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b7be0"/><stop offset="1" stop-color="#0a2d57"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="17" fill="url(#lgB)" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><path d="M19 14v21a13 13 0 0 0 26 0V14" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/><circle cx="32" cy="26" r="6.2" fill="none" stroke="#ff7a1a" stroke-width="3.6"/><path d="M36.4 30.4 39.6 33.6" stroke="#ff7a1a" stroke-width="3.6" stroke-linecap="round"/></svg>
+      <div class="sidebar-brand-title"><span class="orange-u">U</span>-Research</div>
+    </div>
+    <button type="button" class="new-chat-btn" id="newChatBtn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
+      Nouveau chat
+    </button>
+    <nav class="nav-menu">
+      <button type="button" class="nav-item" id="sciNavBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Articles scientifiques</button>
+      <button type="button" class="nav-item" id="libraryNavBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Bibliothèque</button>
+    </nav>
+    <div class="recent-section">
+      <div class="hist-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input id="histQ" type="search" placeholder="Rechercher dans l'historique…" autocomplete="off"></div>
+      <div class="recent-title">Conversations récentes</div>
+      <div id="hist"></div>
+    </div>
+    <div class="user-profile-wrapper">
+      <div class="profile-menu" id="profileMenu">
+        <div class="pmail" id="pEmail"></div>
+        <button type="button" id="settingsBtn">Connexions (IA et bases scientifiques)</button>
+        <button type="button" id="logoutBtn">Se déconnecter</button>
+      </div>
+      <button type="button" class="user-profile-btn" id="profileBtn">
+        <div class="user-info"><div class="avatar-badge" id="avatar">U</div><span class="user-name" id="uName">Utilisateur</span></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <main class="main-content" id="main">
+    <header class="top-header">
+      <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+      <div class="header-logos">
+        <img src="/assets/logo_emines.png" alt="EMINES" class="header-emines-img">
+        <div class="header-divider"></div>
+        <img src="/assets/logo_um6p.png" alt="UM6P" class="header-um6p-img">
+      </div>
+    </header>
+
+    <div id="scroller">
+      <div id="home">
+        <div class="hero-banner"><img src="/assets/pergola.jpg" alt="Pergola UM6P"></div>
+        <div class="hero-text">
+          <h1>Que souhaitez-vous explorer aujourd'hui ?</h1>
+          <p>Interrogez U-Research pour découvrir, apprendre et innover.</p>
+        </div>
+        <div class="action-cards">
+          <button type="button" class="action-card" data-card="articles">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>
+            <span>Articles<br>scientifiques</span>
+          </button>
+          <button type="button" class="action-card" data-card="idees">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+            <span>Explorer une<br>idée de recherche</span>
+          </button>
+        </div>
+        <div class="tools-title">Outils d'analyse de documents</div>
+        <div class="tools" id="tools">
+          <button type="button" class="tool" data-task="resume"><b>Résumé</b><small>d'un PDF</small></button>
+          <button type="button" class="tool" data-task="revue"><b>Revue scientifique</b><small>analyse critique</small></button>
+          <button type="button" class="tool" data-task="litterature"><b>Revue de littérature</b><small>état de l'art</small></button>
+          <button type="button" class="tool" data-task="comparaison"><b>Comparaison</b><small>de 2 à 6 PDF</small></button>
+        </div>
+      </div>
+      <div id="msgList"></div>
+    </div>
+
+    <div class="composer">
+      <div id="modeBar" class="modebar hidden"></div>
+      <div id="attached" class="attached"></div>
+      <div id="quick" class="quick hidden"></div>
+      <label id="fullOpt" class="fullopt hidden"><input type="checkbox" id="fullChk"> Analyse complète (plus lente, plus détaillée)</label>
+      <div id="hint" class="hint"></div>
+      <form class="prompt-bar" id="promptForm">
+        <button type="button" class="attach-btn" id="attachBtn" aria-label="Joindre un fichier" title="Joindre un PDF, un CSV ou un Excel">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <input type="text" id="promptInput" placeholder="Posez votre question ici..." autocomplete="off">
+        <button type="submit" class="send-btn" id="sendBtn" aria-label="Envoyer"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>
+      </form>
+      <div class="foot">U-Research peut se tromper : vérifiez les informations importantes dans les documents d'origine.</div>
+      <input type="file" id="fileInput" class="hidden" multiple accept=".pdf,.csv,.tsv,.xlsx,.xls,application/pdf">
+    </div>
+  </main>
+</div>
+
+<!-- ============ FENÊTRES ============ -->
+<div id="libModal" class="modal hidden"><div class="box wide">
+  <div class="box-h"><h2>Bibliothèque</h2><button class="x" data-close="libModal" aria-label="Fermer">×</button></div>
+  <div class="box-b">
+    <div class="tabs"><button id="tabDocs" class="on">Mes documents</button><button id="tabRes">Mes résultats</button></div>
+    <div id="libList"></div>
+    <div class="vact"><button class="btn-l" id="libAdd">+ Ajouter un document</button></div>
+  </div>
+</div></div>
+
+
+<div id="sciModal" class="modal hidden"><div class="box wide">
+  <div class="box-h"><h2>Recherche scientifique</h2><button class="x" data-close="sciModal" aria-label="Fermer">×</button></div>
+  <div class="box-b">
+    <div class="tabs"><button id="sTabArt" class="on">Articles</button><button id="sTabThe">Thèses EMINES</button><button id="sTabVei">Veille</button><button id="sTabInd">Indicateurs</button></div>
+
+    <div id="paneArt">
+      <div class="sci-grid">
+        <label class="span4">Sujet<input id="fQ" placeholder="ex. flottation du phosphate, machine learning, supply chain..." autocomplete="off"></label>
+        <label class="span2">Auteur<input id="fAuthor" placeholder="ex. Nom Prénom"></label>
+        <label class="span2">Université / institution<input id="fInst" placeholder="ex. Mohammed VI Polytechnic University"></label>
+        <label>DOI<input id="fDoi" placeholder="10.xxxx/..."></label>
+        <label>Année de<input id="fFrom" type="number" min="1900" max="2100" placeholder="ex. 2018"></label>
+        <label>Année à<input id="fTo" type="number" min="1900" max="2100" placeholder="ex. 2024"></label>
+      </div>
+      <div class="srcs"><span>Sources :</span><label><input type="checkbox" class="fsrc" value="openalex">OpenAlex</label><label><input type="checkbox" class="fsrc" value="semantic">Semantic Scholar</label><label><input type="checkbox" class="fsrc" value="arxiv">arXiv</label><label><input type="checkbox" class="fsrc" value="hal">HAL (thèses)</label><label><input type="checkbox" class="fsrc" value="scopus" id="srcScopus">ScienceDirect / Scopus <small id="kScopusTag">(clé requise)</small></label><label><input type="checkbox" class="fsrc" value="springer" id="srcSpringer">Springer <small id="kSpringerTag">(clé requise)</small></label><label><input type="checkbox" class="fsrc" value="wos" id="srcWos">Web of Science <small id="kWosTag">(clé enregistrée)</small></label><label><input type="checkbox" class="fsrc" value="ebsco" id="srcEbsco">EBSCO <small id="kEbscoTag">(identifiants enregistrés)</small></label></div>
+      <div class="sci-act"><button class="btn-o" id="fGo">Rechercher</button><button class="btn-l" id="fSyn">Synthèse par l'IA</button><button class="btn-l" id="fWatch">Suivre ce sujet</button></div>
+      <div id="artOut"></div>
+    </div>
+
+    <div id="paneThe" class="hidden">
+      <div class="sci-box" style="white-space:normal">L'agent cherche <b>automatiquement</b> les thèses et travaux des chercheurs EMINES / UM6P sur OpenAlex, HAL (thèses) et Web of Science, et aussi sur ScienceDirect (Scopus) et Springer dès que vous ajoutez leurs clés gratuites (section plus bas). Il vous dit ensuite si votre piste existe déjà.</div>
+      <h3 style="font-size:15px;color:#092c52;margin:6px 0">Cette piste existe-t-elle déjà chez EMINES ?</h3>
+      <textarea id="thQ" class="sci-ta" placeholder="Décrivez votre idée ou votre sujet : ex. « optimisation de la flottation du phosphate par apprentissage automatique »"></textarea>
+      <div class="sci-act"><button class="btn-o" id="thGo">Vérifier chez EMINES</button><button class="btn-l" id="thPdf">Vérifier à partir d'un PDF</button></div>
+      <div id="thOut"></div>
+      <details class="sci-det"><summary>Thèses EMINES en PDF sur cet ordinateur (facultatif)</summary>
+        <div class="sci-box" id="thStatus" style="margin-top:8px">Chargement…</div>
+        <div class="sci-act"><button class="btn-l" id="thAdd">+ Ajouter des thèses (PDF)</button><button class="btn-l" id="thAddArt">+ Ajouter des articles (PDF)</button><button class="btn-l" id="thRe">Relire les thèses</button><button class="btn-l" id="thFind">Chercher dans ces thèses seulement</button></div>
+        <div class="th-tiles">
+          <button type="button" class="th-tile" id="thTileT" title="Voir et gérer les thèses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg><span><b>Thèses</b><small id="thCntT">0 thèse</small></span></button>
+          <button type="button" class="th-tile" id="thTileA" title="Voir et gérer les articles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg><span><b>Articles</b><small id="thCntA">0 article</small></span></button>
+        </div>
+        <div id="thTable" class="hidden"></div>
+      </details>
+    </div>
+
+    <div id="paneInd" class="hidden">
+      <div class="empty" style="text-align:left">h-index d'un chercheur : écrivez son prénom et son nom. L'agent vérifie le nom mot par mot et ne donne que le h-index de la personne qui correspond exactement.</div>
+      <div class="ind-row">
+        <label>Chercheur (prénom + nom)<input id="indAuthor" placeholder="ex. Marie Curie" autocomplete="off"></label>
+                <label>Établissement (facultatif, si plusieurs homonymes)<input id="indInst" placeholder="ex. UM6P" autocomplete="off"></label>
+        <button class="btn-o" id="indGo">Afficher</button>
+      </div>
+      <div id="indOut"></div>
+    </div>
+    <div id="paneVei" class="hidden">
+      <div class="empty" id="veiHelp">Dans l'onglet « Articles », saisissez un sujet puis cliquez sur « Suivre ce sujet ». Revenez ici pour voir les nouveaux articles publiés depuis la dernière visite.</div>
+      <div id="veiList"></div><div id="veiOut"></div>
+    </div>
+  </div>
+</div></div>
+
+<div id="searchModal" class="modal hidden"><div class="box">
+  <div class="box-h"><h2>Rechercher</h2><button class="x" data-close="searchModal" aria-label="Fermer">×</button></div>
+  <div class="box-b"><input id="searchInput" class="sinput" placeholder="Tapez un mot : conversation, document ou résultat..." autocomplete="off"><div id="searchRes"></div></div>
+</div></div>
+
+<div id="viewModal" class="modal hidden"><div class="box wide">
+  <div class="box-h"><h2 id="viewTitle">Résultat</h2><button class="x" data-close="viewModal" aria-label="Fermer">×</button></div>
+  <div class="box-b"><div id="viewBody" class="viewer"></div>
+    <div class="vact"><button class="btn-o" id="viewCopy">Copier</button><button class="btn-l" id="viewDl">Télécharger (.txt)</button></div></div>
+</div></div>
+
+<div id="setModal" class="modal hidden"><div class="box wide">
+  <div class="box-h"><h2>Connexions</h2><button class="x" data-close="setModal" aria-label="Fermer">×</button></div>
+  <div class="box-b">
+    <div class="small">Llama 3.2 3B tourne sur votre PC (léger : environ 2 Go) : gratuit, sans clé et sans internet.</div>
+    <div id="engMsg" class="small"></div>
+    <h3 style="margin:18px 0 6px;font-size:15px">Bases scientifiques</h3>
+    <div class="small" id="kIntro">Web of Science et EBSCO sont connectés avec les accès du projet. OpenAlex, Semantic Scholar, arXiv et HAL ne demandent rien.</div>
+        <div class="sci-box" style="white-space:normal;margin-top:8px">ScienceDirect et Springer demandent une clé gratuite, à créer une seule fois avec l'adresse e-mail UM6P : <b>Elsevier</b> (ScienceDirect/Scopus) sur dev.elsevier.com, <b>Springer Nature</b> sur dev.springernature.com. Collez ensuite chaque clé ci-dessous. Sans accès institutionnel UM6P, on obtient les titres et les résumés, pas les textes complets.</div>
+        <div class="sci-grid"><label class="span3">Clé Elsevier (ScienceDirect / Scopus)<input id="kScopus" type="password" autocomplete="off" placeholder="collez la clé ici"></label><label><span>&nbsp;</span><button class="btn-l" id="kScopusSave">Enregistrer</button></label>
+        <label class="span3">Clé Springer Nature<input id="kSpringer" type="password" autocomplete="off" placeholder="collez la clé ici"></label><label><span>&nbsp;</span><button class="btn-l" id="kSpringerSave">Enregistrer</button></label>
+        <label class="span3">Clé Web of Science (Clarivate)<input id="kWos" type="password" autocomplete="off" placeholder="collez une nouvelle clé ici"></label><label><span>&nbsp;</span><button class="btn-l" id="kWosSave">Enregistrer</button></label>
+        <label>Profil EBSCO (EIT)<input id="kEbscoProf" type="text" autocomplete="off" placeholder="client.groupe.profil"></label><label>Mot de passe EBSCO<input id="kEbscoPwd" type="password" autocomplete="off" placeholder="mot de passe"></label><label><span>&nbsp;</span><button class="btn-l" id="kEbscoSave">Enregistrer</button></label></div>
+        <div id="kStatus" class="meta"></div>
+        <h3 style="margin:20px 0 6px;font-size:15px">Clés enregistrées</h3>
+        <div id="kMain"></div>
+        <h3 style="margin:20px 0 6px;font-size:15px">Ajouter une autre clé</h3>
+        <div class="sci-grid">
+          <label>Site<select id="kOtherSite"><option value="semantic">Semantic Scholar</option><option value="openalex">OpenAlex</option><option value="autre">Autre site…</option></select></label>
+          <label id="kOtherNameL" class="hidden">Nom du site<input id="kOtherName" type="text" autocomplete="off" placeholder="ex. IEEE Xplore"></label>
+          <label class="span2">Clé<input id="kOtherKey" type="password" autocomplete="off" placeholder="collez la clé ici"></label>
+          <label><span>&nbsp;</span><button class="btn-l" id="kOtherSave">Ajouter</button></label>
+        </div>
+        <div id="kOthers"></div>
+  </div>
+</div></div>
+
+<div id="toast" class="toast-message"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MAX = 6;
+const TASKS = {resume: "Résumer", revue: "Revue scientifique", litterature: "Revue de littérature", comparaison: "Comparer"};
+const LABEL = {resume: "Résume ce document.", revue: "Fais une revue scientifique de ce document.", litterature: "Fais la revue de littérature de ce document.", comparaison: "Compare ces documents."};
+const MODES = {
+  idees: {label: "Explorer une idée de recherche", ph: "Décrivez votre idée ou votre sujet de recherche..."}
+};
+
+async function post(path, obj) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(obj || {})});
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok && !d.error) d.error = "Erreur " + r.status;
+  d._status = r.status; return d;
+}
+async function get(path) {
+  const r = await fetch(path); let d = {}; try { d = await r.json(); } catch (e) {}
+  d._status = r.status; return d;
+}
+const norm = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+let toastTimer = null;
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4200); }
+function setHint(t) { $("hint").textContent = t || ""; }
+function fmtSize(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " Mo" : Math.max(1, Math.round(n / 1024)) + " Ko"; }
+function fmtDate(t) { return new Date(t * 1000).toLocaleDateString("fr-FR", {day: "2-digit", month: "short", year: "numeric"}); }
+const isPdf = f => f.kind !== "data";
+
+/* ================= vidéo d'introduction ================= */
+function closeIntro() { $("intro").classList.add("gone"); try { $("introVideo").pause(); } catch (e) {} try { sessionStorage.setItem("introSeen", "1"); } catch (e) {} }
+try { if (sessionStorage.getItem("introSeen")) closeIntro(); } catch (e) {}
+$("introVideo").addEventListener("ended", closeIntro);
+$("introVideo").addEventListener("error", closeIntro);
+$("skipIntroBtn").addEventListener("click", closeIntro);
+try { const p = $("introVideo").play(); if (p && p.catch) p.catch(closeIntro); } catch (e) {}
+
+/* le logo est maintenant un dessin vectoriel (SVG) */
+function whiten() {}
+whiten($("einsteinLogo"));
+
+/* ================= fenêtres ================= */
+function openModal(id) { $(id).classList.remove("hidden"); }
+function closeModal(id) { $(id).classList.add("hidden"); }
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(b.dataset.close)));
+document.querySelectorAll(".modal").forEach(m => m.addEventListener("mousedown", e => { if (e.target === m) m.classList.add("hidden"); }));
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".modal").forEach(m => m.classList.add("hidden")); });
+
+/* ================= connexion ================= */
+let creating = false;
+function loginMsg(t, info) { const m = $("loginMsg"); m.textContent = t || ""; m.className = "loginmsg" + (info ? " info" : ""); }
+function setCreating(on) {
+  creating = on; $("confirmRow").classList.toggle("hidden", !on); $("confirm").value = "";
+  $("loginBtnTxt").textContent = on ? "Créer mon compte" : "Se connecter";
+  $("createAccountBtn").lastChild.textContent = on ? " J'ai déjà un compte" : " Créer un compte";
+  $("password").autocomplete = on ? "new-password" : "current-password";
+}
+$("togglePassword").addEventListener("click", () => { const p = $("password"); p.type = p.type === "password" ? "text" : "password"; });
+$("forgotBtn").addEventListener("click", e => { e.preventDefault(); toast("La réinitialisation par e-mail n'est pas disponible : les comptes sont enregistrés sur cet ordinateur. Contactez l'équipe du projet pour réinitialiser votre mot de passe."); });
+$("createAccountBtn").addEventListener("click", () => {
+  if (creating) { setCreating(false); loginMsg(""); return; }
+  setCreating(true); loginMsg("Saisissez votre e-mail UM6P, choisissez un mot de passe (8 caractères minimum), puis confirmez-le.", true); $("email").focus();
+});
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); loginMsg("");
+  const email = $("email").value.trim(), password = $("password").value;
+  if (creating) {
+    const d = await post("/api/register", {email, password, confirm: $("confirm").value});
+    if (d.ok) startApp(); else loginMsg(d.error);
+    return;
+  }
+  const d = await post("/api/login", {email, password});
+  if (d.status === "ok") startApp();
+  else if (d.status === "new") { setCreating(true); loginMsg("Première connexion : choisissez un mot de passe (8 caractères minimum) puis confirmez-le.", true); }
+  else loginMsg(d.error || "Erreur de connexion.");
+});
+$("logoutBtn").addEventListener("click", async () => { await post("/api/logout"); try { sessionStorage.removeItem("introSeen"); } catch (e) {} location.reload(); });
+
+/* ================= état de l'application ================= */
+let conv = null;            // {id, title, mode, messages:[{role, content, files?, filename?, err?}]}
+let convs = [];
+let files = [];             // documents joints : {id, name, size, kind, fresh}
+let readIds = new Set();
+const live = {};            // conversations en cours de traitement (elles continuent même si on change de chat)
+const busy = () => !!(conv && conv.wait);
+function guard() { if (busy()) { toast("Un traitement est en cours dans cette conversation. Cliquez sur « Nouveau chat » pour continuer en parallèle."); return true; } return false; }
+const attachedMap = {};   // documents joints, retenus pour chaque conversation
+function stash() { if (conv) attachedMap[conv.id] = files; }
+let pending = null;         // action lancée depuis une carte : "resume" ou "donnees"
+
+const newId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2, 8));
+function newConv() { stash(); conv = {id: newId(), title: "", mode: null, messages: []}; files = []; pending = null; renderAll(); setHint(""); $("promptInput").focus(); }
+function openConv(c) {
+  stash(); conv = live[c.id] || JSON.parse(JSON.stringify(c)); conv.mode = conv.mode || null; if (conv.ctxFrom === undefined) conv.ctxFrom = conv.ctx || 0; files = attachedMap[conv.id] || []; pending = null; renderAll(); sideOpen(false);
+}
+async function reattach(c) {  // retrouve dans la bibliothèque les documents cités par une ancienne conversation
+  const names = [...new Set(c.messages.flatMap(m => m.files || []))]; if (!names.length) return;
+  const d = await get("/api/library"); if (d._status !== 200 || conv !== c || files.length) return;
+  libData = d;
+  names.forEach(n => { const f = d.docs.find(x => x.name === n); if (f && files.length < MAX && !files.some(y => y.id === f.id)) files.push({id: f.id, name: f.name, size: f.size, kind: f.kind, fresh: false}); });
+  renderAttached();
+  setHint(files.length ? "" : "Les documents de cette conversation ne sont plus dans la bibliothèque : joignez-les à nouveau (trombone).");
+}
+
+async function startApp() {
+  const me = await get("/api/me");
+  if (!me.logged) { $("login").classList.remove("hidden"); $("app").classList.add("hidden"); return; }  // la connexion s'affiche après l'animation
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  const nm = me.name || me.email;
+  $("uName").textContent = nm; $("pEmail").textContent = me.email;
+  $("avatar").textContent = nm.split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join("") || "U";
+  whiten($("sidebarEinstein"));
+  showEngine(me.engine, me.model);
+  if (me.engine === "local") { post("/api/engine", {engine: "local"}).then(() => pollEngine()); }
+  const h = await get("/api/convs"); convs = h.convs || [];
+  newConv();
+}
+function setMsg(el, text, cls) { el.textContent = text || ""; el.className = "small" + (cls ? " " + cls : ""); }
+
+/* ================= menu latéral ================= */
+function sideOpen(on) { $("side").classList.toggle("open", on); $("scrim").classList.toggle("open", on); }
+$("menuBtn").addEventListener("click", () => sideOpen(true));
+$("scrim").addEventListener("click", () => sideOpen(false));
+$("newChatBtn").addEventListener("click", () => { newConv(); sideOpen(false); });
+$("libraryNavBtn").addEventListener("click", () => { sideOpen(false); openLibrary("docs"); });
+$("histQ").addEventListener("input", renderHist);
+$("searchInput").addEventListener("input", runSearch);
+function srow(icon, title, sub, btn, fn) {
+  const r = document.createElement("div"); r.className = "row";
+  const nm = document.createElement("div"); nm.className = "nm"; nm.innerHTML = "<b></b><small></small>";
+  nm.firstChild.textContent = icon + " " + title; nm.lastChild.textContent = sub; r.append(nm);
+  const b = document.createElement("button"); b.textContent = btn; b.addEventListener("click", fn); r.append(b); return r;
+}
+function runSearch() {
+  const raw = $("searchInput").value.trim(), q = norm(raw), box = $("searchRes"); box.innerHTML = "";
+  const info = t => { const e = document.createElement("div"); e.className = "empty"; e.textContent = t; box.append(e); };
+  if (!q) { info("Tapez un mot pour retrouver une ancienne conversation, un document de la bibliothèque ou un résultat enregistré."); return; }
+  let n = 0;
+  convs.forEach(c => {
+    let snip = "";
+    if (!norm(c.title).includes(q)) { const m = c.messages.find(m => norm(m.content).includes(q)); if (!m) return;
+      const i = norm(m.content).indexOf(q); snip = "…" + m.content.slice(Math.max(0, i - 35), i + 70).replace(/\s+/g, " ") + "…"; }
+    box.append(srow("💬", c.title, snip || "Conversation", "Ouvrir", () => { closeModal("searchModal"); openConv(c); })); n++;
+  });
+  libData.docs.filter(d => norm(d.name).includes(q)).forEach(d => { box.append(srow(d.kind === "data" ? "📊" : "📄", d.name, "Document de la bibliothèque", "Joindre", () => { if (attach(d)) { closeModal("searchModal"); toast("« " + d.name + " » joint à la conversation."); } })); n++; });
+  libData.results.filter(r => norm(r.name).includes(q)).forEach(r => { box.append(srow("📝", r.name, "Résultat enregistré", "Voir", () => viewResult(r.name))); n++; });
+  if (!n) info("Aucun résultat pour « " + raw + " ».");
+}
+
+function renderHist() {
+  const box = $("hist"); box.innerHTML = "";
+  if (!convs.length) { const e = document.createElement("div"); e.className = "recent-empty"; e.textContent = "Aucune conversation pour le moment."; box.append(e); return; }
+  // recherche dans l'historique : filtre sur le titre et le contenu des messages
+  const q = norm(($("histQ") || {}).value || "");
+  const found = convs.filter(c => !q || norm(c.title).includes(q) || c.messages.some(m => norm(m.content).includes(q)));
+  if (!found.length) { const e = document.createElement("div"); e.className = "recent-empty"; e.textContent = "Aucune conversation ne contient « " + $("histQ").value.trim() + " »."; box.append(e); return; }
+  const wrap = document.createElement("div"); wrap.className = "recent-list"; box.append(wrap);
+  found.forEach(c => {
+    const it = document.createElement("div"); it.className = "recent-item" + (conv && c.id === conv.id ? " on" : ""); it.tabIndex = 0;
+    it.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    const t = document.createElement("span"); t.textContent = c.title; it.append(t);
+    if (q && !norm(c.title).includes(q)) { const m = c.messages.find(m => norm(m.content).includes(q)); if (m) { const i = norm(m.content).indexOf(q);
+      const sn = document.createElement("small"); sn.textContent = "…" + m.content.slice(Math.max(0, i - 20), i + 45).replace(/\s+/g, " ") + "…"; t.append(sn); } }
+    if (live[c.id]) { const sp = document.createElement("em"); sp.className = "spin"; sp.textContent = "en cours…"; sp.style.fontStyle = "normal"; it.append(sp); }
+    const x = document.createElement("button"); x.className = "del"; x.textContent = "×"; x.title = "Supprimer cette conversation";
+    x.addEventListener("click", async e => { e.stopPropagation(); if (live[c.id]) { toast("Cette conversation est en cours de traitement."); return; }
+      await post("/api/conv/delete", {id: c.id}); convs = convs.filter(k => k.id !== c.id); if (conv.id === c.id) newConv(); else renderHist(); });
+    it.append(x);
+    it.addEventListener("click", () => openConv(c));
+    wrap.append(it);
+  });
+}
+
+/* ================= profil, moteur d'IA, clé ================= */
+$("profileBtn").addEventListener("click", e => { e.stopPropagation(); $("profileMenu").classList.toggle("open"); });
+document.addEventListener("click", e => { if (!$("profileMenu").contains(e.target)) $("profileMenu").classList.remove("open"); });
+$("settingsBtn").addEventListener("click", () => { $("profileMenu").classList.remove("open"); openSettings(); });
+function openSettings() { openModal("setModal"); pollEngine(); loadSources(); }
+let engine = "local", enginePoll = null;
+let localSize = "3b";
+function showEngine(e, size) { if (size) localSize = size; engine = "local"; }
+async function pollEngine() {
+  clearTimeout(enginePoll);
+  const s = await get("/api/engine");
+  if (s.engine !== "local") return;
+  if (s.state === "working") { setMsg($("engMsg"), s.message + (s.pct ? " (" + s.pct + " %)" : ""), ""); enginePoll = setTimeout(pollEngine, 1500); }
+  else if (s.state === "ready") {
+    let t = s.message + " Gratuit et sans limite.";
+    const p = s.perf || {};
+    if (p.tps) {
+      t += " Vitesse mesurée : " + p.tps + " jetons/s (≈ " + Math.round(p.tps * 0.7) + " mots/s).";
+      if (p.card) t += p.card === "aucune" ? " Carte graphique NVIDIA : aucune détectée." : " Carte détectée : " + p.card + ".";
+      if (p.gpu !== null && p.gpu !== undefined) t += p.gpu >= 90 ? " Votre carte graphique est utilisée : c'est le mode rapide." : " Votre PC calcule surtout avec le processeur : c'est le mode lent, une carte graphique NVIDIA irait 5 à 10 fois plus vite.";
+    }
+    setMsg($("engMsg"), t, "ok");
+  }
+  else if (s.state === "error") setMsg($("engMsg"), s.message, "err");
+  else setMsg($("engMsg"), (s.label || "Llama 3.2 3B") + " sélectionné sur votre PC. Il se préparera au premier usage.", "");
+}
+
+/* ================= bibliothèque ================= */
+let libTab = "docs", libData = {docs: [], results: []};
+async function openLibrary(tab) { libTab = tab || libTab; openModal("libModal"); await loadLib(); }
+async function loadLib() { const d = await get("/api/library"); if (d._status === 200) libData = d; renderLib(); }
+$("tabDocs").addEventListener("click", () => { libTab = "docs"; renderLib(); });
+$("tabRes").addEventListener("click", () => { libTab = "res"; renderLib(); });
+$("libAdd").addEventListener("click", () => { libOnly = true; $("fileInput").click(); });
+function renderLib() {
+  $("tabDocs").classList.toggle("on", libTab === "docs"); $("tabRes").classList.toggle("on", libTab === "res");
+  $("libAdd").classList.toggle("hidden", libTab !== "docs");
+  const box = $("libList"); box.innerHTML = "";
+  const list = libTab === "docs" ? libData.docs : libData.results;
+  if (!list.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = libTab === "docs" ? "Aucun document pour le moment. Ajoutez des PDF (thèses, articles) ou des fichiers CSV/Excel : ils restent ici pour vos prochaines conversations." : "Aucun résultat enregistré. Vos résumés et revues apparaîtront ici après chaque analyse."; box.append(e); return; }
+  list.forEach(it => {
+    const r = document.createElement("div"); r.className = "row";
+    const nm = document.createElement("div"); nm.className = "nm"; nm.innerHTML = "<b></b><small></small>";
+    nm.firstChild.textContent = (libTab === "docs" ? (it.kind === "data" ? "📊 " : "📄 ") : "📝 ") + it.name; nm.lastChild.textContent = fmtSize(it.size) + " · " + fmtDate(it.date);
+    r.append(nm);
+    const mk = (txt, fn, cls) => { const b = document.createElement("button"); b.textContent = txt; if (cls) b.className = cls; b.addEventListener("click", fn); r.append(b); };
+    if (libTab === "docs") {
+      mk("Joindre", () => { if (attach(it)) { closeModal("libModal"); toast("« " + it.name + " » joint à la conversation."); } });
+    } else {
+      mk("Voir", () => viewResult(it.name));
+    }
+    mk("Supprimer", async () => {
+      if (!confirm("Supprimer « " + it.name + " » définitivement ?")) return;
+      await post("/api/library/delete", libTab === "docs" ? {id: it.id} : {kind: "result", name: it.name});
+      if (libTab === "docs") { files = files.filter(f => f.id !== it.id); renderAttached(); }
+      loadLib();
+    }, "dng");
+    box.append(r);
+  });
+}
+function attach(d) {
+  if (files.some(f => f.id === d.id)) return true;
+  if (files.length >= MAX) { setHint("Maximum " + MAX + " documents par conversation."); toast("Maximum " + MAX + " documents par conversation."); return false; }
+  files.push({id: d.id, name: d.name, size: d.size, kind: d.kind, fresh: true}); renderAttached(); return true;
+}
+let viewing = null;
+async function viewResult(name) {
+  const d = await get("/api/library/result?name=" + encodeURIComponent(name));
+  if (!d.content) { toast(d.error || "Résultat introuvable."); return; }
+  viewing = d; $("viewTitle").textContent = d.name; $("viewBody").textContent = d.content; openModal("viewModal");
+}
+function downloadText(name, text) { const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([text], {type: "text/plain;charset=utf-8"})); l.download = name; document.body.append(l); l.click(); l.remove(); }
+$("viewDl").addEventListener("click", () => viewing && downloadText(viewing.name, viewing.content));
+$("viewCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(viewing.content); toast("Copié dans le presse-papiers."); } catch (e) { toast("Sélectionnez le texte puis Ctrl+C."); } });
+
+/* ================= affichage de la conversation ================= */
+function inlineMd(el, text) {
+  String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(p => {
+    if (!p) return;
+    if (p.startsWith("**") && p.endsWith("**") && p.length > 4) el.append(mk("b", "", p.slice(2, -2)));
+    else if (p.startsWith("`") && p.endsWith("`") && p.length > 2) el.append(mk("code", "", p.slice(1, -1)));
+    else el.append(document.createTextNode(p));
+  });
+}
+const MD_HEADS = /^(points communs|diff[ée]rences principales|compl[ée]mentarit[ée]s ou contradictions|sources( \(.*\))?)\s*:?$/i;
+function mdTable(rows) {
+  const cells = l => { let s = l.trim(); if (s.startsWith("|")) s = s.slice(1); if (s.endsWith("|")) s = s.slice(0, -1); return s.split("|").map(x => x.trim()); };
+  const wrap = mk("div", "tbl-wrap"), t = mk("table", "mdt"), th = mk("thead"), tb = mk("tbody"), hr = mk("tr");
+  cells(rows[0]).forEach(c => { const h = mk("th"); inlineMd(h, c); hr.append(h); }); th.append(hr);
+  rows.slice(2).forEach(r => { const tr = mk("tr"); cells(r).forEach((c, i) => { const td = mk(i === 0 ? "th" : "td", i === 0 ? "rh" : ""); inlineMd(td, c); tr.append(td); }); tb.append(tr); });
+  t.append(th, tb); wrap.append(t); return wrap;
+}
+function renderMd(text) {
+  const root = mk("div", "md"), L = String(text || "").replace(/\r/g, "").split("\n"), isRow = l => /^\s*\|.*\|\s*$/.test(l);
+  let i = 0;
+  while (i < L.length) {
+    const l = L[i], t = l.trim();
+    if (!t) { i++; continue; }
+    if (isRow(l) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1])) {
+      const rows = []; while (i < L.length && isRow(L[i])) rows.push(L[i++]); root.append(mdTable(rows)); continue;
+    }
+    let m;
+    if ((m = t.match(/^(#{1,4})\s+(.*)$/))) { const h = mk(m[1].length === 1 ? "h3" : "h4"); inlineMd(h, m[2]); root.append(h); i++; continue; }
+    if (/^-{3,}$/.test(t)) { root.append(mk("hr")); i++; continue; }
+    const plain = t.replace(/\*\*/g, "");
+    if (MD_HEADS.test(plain) || (/^\d+\.\s+\S/.test(plain) && plain.length <= 95 && !/[.;,]$/.test(plain))) { const h = mk("h4"); inlineMd(h, t.replace(/^\d+\.\s+/, (x) => x)); root.append(h); i++; continue; }
+    if (/^[-*•]\s+/.test(t)) {
+      const ul = mk("ul"); while (i < L.length && /^\s*[-*•]\s+/.test(L[i])) { const li = mk("li"); inlineMd(li, L[i].replace(/^\s*[-*•]\s+/, "")); ul.append(li); i++; } root.append(ul); continue;
+    }
+    const p = mk("p"); let first = true;
+    while (i < L.length && L[i].trim() && !isRow(L[i]) && !/^\s*[-*•]\s+/.test(L[i]) && !/^#{1,4}\s/.test(L[i].trim()) && !/^-{3,}$/.test(L[i].trim())) {
+      if (!first) p.append(document.createElement("br")); inlineMd(p, L[i].trim()); first = false; i++;
+      if (MD_HEADS.test(L[i] ? L[i].trim().replace(/\*\*/g, "") : "x")) break;
+    }
+    root.append(p);
+  }
+  return root;
+}
+function bubble(m) {
+  const b = document.createElement("div"), md = m.role !== "user" && !m.err;
+  b.className = "bub " + (m.role === "user" ? "user" : "bot") + (m.err ? " err" : "") + (md ? " md" : "");
+  if (m.files && m.files.length) {   // documents envoyés : on peut les rouvrir à tout moment (ils restent dans la Bibliothèque)
+    const f = document.createElement("span"); f.className = "fl"; f.append("📎 ");
+    m.files.forEach((n, i) => { if (i) f.append(", "); const a = document.createElement("a"); a.textContent = n; a.href = "/api/library/file?name=" + encodeURIComponent(n); a.target = "_blank"; a.rel = "noopener"; a.title = "Ouvrir le document envoyé"; f.append(a); });
+    b.append(f);
+  }
+  if (md) b.append(renderMd(m.content)); else b.append(document.createTextNode(m.content));
+  return b;
+}
+function addActions(m) {
+  const a = document.createElement("div"); a.className = "acts";
+  const c = document.createElement("button"); c.textContent = "Copier";
+  c.addEventListener("click", async () => { try { await navigator.clipboard.writeText(m.content); c.textContent = "Copié !"; } catch (e) { c.textContent = "Sélectionnez le texte"; } setTimeout(() => c.textContent = "Copier", 2200); });
+  a.append(c);
+  if (m.filename) { const d = document.createElement("button"); d.textContent = "Télécharger (.txt)"; d.addEventListener("click", () => downloadText(m.filename, m.content)); a.append(d); }
+  if (m.chat && conv.messages[conv.messages.length - 1] === m && !busy()) {
+    const r = document.createElement("button"); r.textContent = "Relancer (nouvelle réponse)"; r.title = "Redemander la même question sans le contexte précédent, pour obtenir une réponse propre";
+    r.addEventListener("click", retryLast); a.append(r);
+  }
+  return a;
+}
+async function retryLast() {   // la réponse ne convient pas : même question, contexte vide (comme après un redémarrage)
+  if (guard()) return;
+  const c = conv; let i = c.messages.length - 1;
+  while (i >= 0 && c.messages[i].role !== "user") i--;
+  if (i < 0) return;
+  c.messages.splice(i + 1); c.ctxFrom = i;
+  const um = c.messages[i];
+  const ids = c.mode ? [] : (um.files || []).map(n => libData.docs.find(x => x.name === n)).filter(Boolean).map(f => f.id);
+  c.cancelable = true; c.cancelKind = "chat"; setWait(c, "Nouvelle réponse, sans le contexte précédent..."); save(c); renderAll();
+  let d;
+  try { d = await post("/api/chat", {messages: [{role: "user", content: um.content}], files: ids, mode: c.mode, conv: c.id}); }
+  catch (e) { d = {error: LOST}; }
+  if (d._status === 401) { location.reload(); return; }
+  if (d.reply) c.messages.push({role: "assistant", content: d.reply, chat: true});
+  else c.messages.push({role: "assistant", content: d.error || "Une erreur est survenue.", err: true});
+  endTurn(c);
+}
+let lastView = {id: null, n: 0};
+function renderMessages() {
+  const sc = $("scroller"), box = $("msgList");
+  const near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 90, prev = sc.scrollTop;   // l'utilisateur a-t-il remonté la conversation ?
+  box.innerHTML = "";
+  conv.messages.forEach(m => { box.append(bubble(m)); if (m.role === "assistant" && !m.err) box.append(addActions(m)); });
+  if (conv.wait) {
+    const w = document.createElement("div"); w.className = "bub bot wait";
+    const t = document.createElement("span"); t.className = "wt"; t.textContent = waitText(conv); w.append(t);
+    if (conv.cancelable) { const x = document.createElement("button"); x.className = "cancelbtn"; const chat = conv.cancelKind === "chat"; x.textContent = chat ? "Arrêter la réponse" : "Arrêter l'analyse";
+      const cid = conv.id;
+      x.addEventListener("click", async () => { x.disabled = true; x.textContent = "Arrêt en cours..."; await post("/api/cancel", chat ? {scope: "chat", conv: cid} : {scope: "job"}); }); w.append(x); }
+    box.append(w);
+  }
+  const n = conv.messages.length, grew = lastView.id !== conv.id || n > lastView.n;   // nouveau message ou autre discussion : on descend
+  lastView = {id: conv.id, n: n};
+  sc.scrollTop = (grew || near) ? sc.scrollHeight : prev;   // sinon on laisse l'utilisateur lire plus haut
+}
+function chip(text, cls, onX, title) {
+  const c = document.createElement("div"); c.className = "chip " + (cls || "");
+  const n = document.createElement("span"); n.textContent = text; c.append(n);
+  if (onX) { const x = document.createElement("button"); x.type = "button"; x.textContent = "×"; x.title = title || "Retirer"; x.addEventListener("click", onX); c.append(x); }
+  return c;
+}
+function renderAttached() {
+  const mb = $("modeBar"); mb.innerHTML = "";
+  if (conv.mode && !MODES[conv.mode]) conv.mode = null;
+  if (conv.mode) { mb.append(chip("Mode : " + MODES[conv.mode].label, "", () => { conv.mode = null; conv.ctxFrom = conv.messages.length; renderAll(); }, "Quitter ce mode")); mb.classList.remove("hidden"); } else mb.classList.add("hidden");
+  const box = $("attached"); box.innerHTML = "";
+  files.forEach((f, i) => box.append(chip((isPdf(f) ? "📄 " : "📊 ") + f.name, "file", () => { files.splice(i, 1); renderAll(); })));
+  const pdfs = files.filter(isPdf), q = $("quick"); q.innerHTML = "";
+  const mk = (txt, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.addEventListener("click", fn); q.append(b); };
+  if (conv.messages.length && !busy()) {   // les propositions restent visibles pendant toute la conversation
+    Object.keys(TASKS).forEach(k => mk(TASKS[k], () => startTask(k)));
+    Object.keys(MODES).forEach(k => mk(MODES[k].label, () => card(k)));
+    q.classList.remove("hidden");
+  } else if (pdfs.length && !busy()) {
+    Object.keys(TASKS).forEach(k => { if (k === "comparaison" && pdfs.length < 2) return; mk(TASKS[k], () => runTask(k, LABEL[k])); });
+    q.classList.remove("hidden");
+  } else q.classList.add("hidden");
+  $("fullOpt").classList.toggle("hidden", !(pdfs.length && !busy()));
+}
+function renderAll() {
+  $("home").classList.toggle("hidden", conv.messages.length > 0);
+  document.querySelectorAll(".action-card").forEach(c => c.classList.toggle("on", c.dataset.card === conv.mode));
+  $("promptInput").placeholder = conv.mode ? MODES[conv.mode].ph : "Posez votre question ici...";
+  renderMessages(); renderAttached(); renderHist(); updateSend();
+}
+function updateSend() { $("sendBtn").classList.toggle("off", busy() || !$("promptInput").value.trim()); $("sendBtn").title = busy() ? "Traitement en cours..." : "Envoyer"; }
+$("promptInput").addEventListener("input", updateSend);
+
+/* ================= cartes d'action ================= */
+document.querySelectorAll(".action-card").forEach(c => c.addEventListener("click", () => card(c.dataset.card)));
+
+/* ================= articles scientifiques, thèses EMINES, veille ================= */
+function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+function mdLite(text) {
+  const box = mk("div", "sci-box");
+  String(text || "").split("**").forEach((part, i) => { const sp = mk(i % 2 ? "b" : "span", "", part); box.append(sp); });
+  return box;
+}
+let sciPane = "art", lastPapers = [], lastTopic = "", thTimer = null;
+function sciShow(p) {
+  sciPane = p;
+  [["art", "paneArt", "sTabArt"], ["the", "paneThe", "sTabThe"], ["vei", "paneVei", "sTabVei"], ["ind", "paneInd", "sTabInd"]].forEach(([k, pane, tab]) => {
+    $(pane).classList.toggle("hidden", k !== p); $(tab).classList.toggle("on", k === p);
+  });
+  clearInterval(thTimer);
+  if (p === "the" || p === "art") loadSources();
+  if (p === "the") { loadTheses(); thTimer = setInterval(() => { if ($("sciModal").classList.contains("hidden")) clearInterval(thTimer); else loadTheses(true); }, 2500); }
+  if (p === "vei") loadVeille();
+}
+function openSci(p) { sideOpen(false); openModal("sciModal"); sciShow(p); }
+$("sciNavBtn").addEventListener("click", () => openSci("art"));
+document.querySelectorAll(".tool[data-sci]").forEach(c => c.addEventListener("click", () => openSci(c.dataset.sci === "theses" ? "the" : "art")));
+$("sTabArt").addEventListener("click", () => sciShow("art"));
+$("sTabThe").addEventListener("click", () => sciShow("the"));
+$("sTabVei").addEventListener("click", () => sciShow("vei"));
+$("sTabInd").addEventListener("click", () => sciShow("ind"));
+async function runIndicators(author, hint) {
+  const out = $("indOut"); out.innerHTML = "";
+  if (!author) { out.append(mk("div", "empty", "Saisissez le nom d'un chercheur.")); return; }
+  out.append(mk("div", "empty", "Vérification du nom et lecture du h-index en cours…")); $("indGo").disabled = true;
+  const d = await post("/api/indicators", {author: author, hint: hint || ""}); $("indGo").disabled = false;
+  out.innerHTML = ""; if (d.error) { out.append(mk("div", "sci-note", d.error)); return; }
+  const box = mk("div", "bub bot md"); box.style.maxWidth = "100%"; box.append(renderMd(d.text)); out.append(box);
+}
+$("indGo").addEventListener("click", () => runIndicators($("indAuthor").value.trim(), $("indInst").value.trim()));
+
+function artQuery() {
+  const num = id => parseInt($(id).value, 10) || 0;
+  return {query: $("fQ").value.trim(), author: $("fAuthor").value.trim(), institution: $("fInst").value.trim(), doi: $("fDoi").value.trim(),
+    year_from: num("fFrom"), year_to: num("fTo"), min_citations: 0, sort: "relevance", limit: 15,
+    sources: [...document.querySelectorAll(".fsrc:checked")].map(c => c.value)};
+}
+function notesBox(d) {
+  const f = mk("div");
+  (d.notes || []).forEach(n => f.append(mk("div", "sci-note", n)));
+  Object.entries(d.errors || {}).forEach(([k, v]) => f.append(mk("div", "sci-note", k + " : " + v + " (les autres sources restent affichées).")));
+  return f;
+}
+function paperCard(p, ctx) {
+  const c = mk("div", "paper"), h = mk("h4"), u = safeUrl(p.url) || safeUrl(p.doi ? "https://doi.org/" + p.doi : "");
+  if (u) { const a = mk("a", "", p.title || "(sans titre)"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; h.append(a); } else h.textContent = p.title || "(sans titre)";
+  c.append(h);
+  const meta = mk("div", "meta");
+  if (p.kind) meta.append(mk("span", "badge", p.kind));
+  if (p.affil) meta.append(mk("span", "badge", p.affil === "EMINES" ? "EMINES" : "UM6P"));
+  meta.append(mk("span", "badge b", p.source));
+  meta.append(document.createTextNode([p.year, (p.authors || []).slice(0, 4).join(", ") + ((p.authors || []).length > 4 ? " et al." : ""), p.venue].filter(Boolean).join(" · ")));
+  if ((p.institutions || []).length) meta.append(mk("div", "", "Institutions : " + p.institutions.slice(0, 3).join(" ; ")));
+  c.append(meta);
+  if (p.abstract) {
+    const short = p.abstract.length > 340 ? p.abstract.slice(0, 340) + "… (cliquer pour lire la suite)" : p.abstract;
+    const ab = mk("div", "abs", short); let open = false;
+    ab.addEventListener("click", () => { open = !open; ab.textContent = open ? p.abstract : short; }); c.append(ab);
+  } else c.append(mk("div", "abs", "Résumé non disponible chez la source."));
+  const bt = mk("div", "pbtn");
+  const sim = mk("button", "", "Articles similaires"); sim.addEventListener("click", () => similar(p, c)); bt.append(sim);
+  const th = mk("button", "", "Existe-t-il une piste dans les thèses EMINES ?"); th.addEventListener("click", () => { $("thQ").value = (p.title + ". " + (p.abstract || "")).slice(0, 900); sciShow("the"); checkTheses(true); }); bt.append(th);
+  const ind = mk("button", "", "h-index de l'auteur"); ind.addEventListener("click", () => {
+    $("indAuthor").value = (p.authors || [])[0] || ""; sciShow("ind");
+    runIndicators($("indAuthor").value, (p.institutions || [])[0] || ""); }); bt.append(ind);
+  if (safeUrl(p.oa_url)) { const a = mk("a", "", "PDF libre accès"); a.href = p.oa_url; a.target = "_blank"; a.rel = "noopener noreferrer"; bt.append(a); }
+  c.append(bt); return c;
+}
+const SORTS = {citations: "Nombre de citations (du plus cité au moins cité)", relevance: "Pertinence", recent: "Plus récents", oldest: "Plus anciens"};
+function sortPapers(list, how) {
+  const dt = p => String(p.date || p.year || "");
+  const out = list.slice();
+  if (how === "citations") out.sort((a, b) => (b.citations ?? -1) - (a.citations ?? -1));
+  else if (how === "recent") out.sort((a, b) => (dt(b) || "0").localeCompare(dt(a) || "0"));
+  else if (how === "oldest") out.sort((a, b) => (dt(a) || "9999").localeCompare(dt(b) || "9999"));
+  else out.sort((a, b) => a._pos - b._pos);
+  return out;
+}
+function renderSortable(box, d) {   // résultats de la recherche d'articles : « Trier par » s'applique aux résultats déjà affichés
+  box.innerHTML = ""; box.append(notesBox(d));
+  const th = d.theses || [];
+  if (d.author !== undefined) {   // recherche par auteur : ses thèses d'abord, puis ses articles
+    box.append(mk("h4", "sec-h", "Thèses de " + d.author + " (" + th.length + ")"));
+    if (th.length) th.forEach(p => box.append(paperCard(p)));
+    else box.append(mk("div", "empty", "Aucune thèse de cet auteur dans les sources cochées (les thèses sont cherchées dans OpenAlex et HAL)."));
+    box.append(mk("h4", "sec-h", "Articles de " + d.author));
+  }
+  if (!(d.papers || []).length) { box.append(mk("div", "empty", d.author !== undefined ? "Aucun autre article de cet auteur avec ces filtres." : "Aucun article trouvé. Essayez moins de filtres ou un autre mot-clé (idéalement en anglais).")); lastPapers = th.slice(); return; }
+  d.papers.forEach((p, i) => { if (p._pos === undefined) p._pos = i; });
+  const bar = mk("div", "sortbar"), sel = document.createElement("select");
+  Object.entries(SORTS).forEach(([k, v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v; sel.append(o); });
+  sel.value = "citations";
+  bar.append(mk("span", "meta", d.papers.length + " article(s)" + ((d.sources || []).length ? " · " + d.sources.join(", ") : "")), mk("span", "lbl", "Trier par"), sel);
+  const list = mk("div");
+  const draw = () => { list.innerHTML = ""; sortPapers(d.papers, sel.value).forEach(p => list.append(paperCard(p))); lastPapers = th.concat(sortPapers(d.papers, sel.value)); };
+  sel.addEventListener("change", draw);
+  box.append(bar, list); draw();
+}
+function renderPapers(box, d, emptyMsg) {
+  box.innerHTML = ""; box.append(notesBox(d));
+  if (!(d.papers || []).length) { box.append(mk("div", "empty", emptyMsg || "Aucun article trouvé. Essayez moins de filtres ou un autre mot-clé (idéalement en anglais).")); return; }
+  box.append(mk("div", "meta", d.papers.length + " article(s)" + ({citations: " — du plus cité au moins cité.", recent: " — du plus récent au plus ancien.", relevance: " — du plus pertinent au moins pertinent."}[d.sort] || ".") + ((d.sources || []).length ? " Recherche faite uniquement dans : " + d.sources.join(", ") + "." : "")));
+  d.papers.forEach(p => box.append(paperCard(p)));
+}
+async function similar(p, card) {
+  let slot = card.querySelector(".simbox"); if (slot) { slot.remove(); return; }
+  slot = mk("div", "simbox"); slot.style.marginTop = "10px"; slot.append(mk("div", "empty", "Recherche d'articles proches…")); card.append(slot);
+  const d = await post("/api/papers/similar", {doi: p.doi, oa_id: p.oa_id, title: p.title});
+  if (d.error) { slot.innerHTML = ""; slot.append(mk("div", "sci-note", d.error)); return; }
+  renderPapers(slot, d, "Aucun article similaire trouvé.");
+}
+async function searchArt() {
+  const q = artQuery(), out = $("artOut");
+  if (q.year_from && q.year_to && q.year_from > q.year_to) { out.innerHTML = ""; out.append(mk("div", "sci-note err-txt", "L'année de début (" + q.year_from + ") est après l'année de fin (" + q.year_to + ") : corrigez les années.")); return; }
+  if (!(q.query || q.author || q.doi || q.institution)) { toast("Saisissez au moins un sujet, un auteur, une université ou un DOI."); return; }
+  if (!q.sources.length) { toast("Cochez au moins une source."); return; }
+  out.innerHTML = ""; out.append(mk("div", "empty", "Recherche en cours dans " + q.sources.length + " source(s)" + (q.institution ? " — chaque article est vérifié : son affiliation doit correspondre à « " + q.institution + " »" : "") + "…"));
+  $("fGo").disabled = true;
+  const d = await post("/api/papers/search", q); $("fGo").disabled = false;
+  if (d.error) { out.innerHTML = ""; out.append(mk("div", "sci-note", d.error)); return; }
+  lastPapers = d.papers || []; lastTopic = q.query || q.author || q.institution || q.doi; renderSortable(out, d);
+}
+$("fGo").addEventListener("click", searchArt);
+["fQ", "fAuthor", "fInst", "fDoi"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") searchArt(); }));
+$("fSyn").addEventListener("click", async () => {
+  if (!lastPapers.length) { toast("Lancez d'abord une recherche."); return; }
+  const out = $("artOut"); let box = out.querySelector(".synbox"); if (box) box.remove();
+  box = mk("div", "synbox"); box.append(mk("div", "empty", "Rédaction de la synthèse…")); out.prepend(box);
+  const d = await post("/api/papers/synthesis", {topic: lastTopic, papers: lastPapers.slice(0, 8)});
+  box.innerHTML = ""; if (d.error) box.append(mk("div", "sci-note", d.error)); else { box.append(mk("h4", "", "Synthèse de ces articles")); box.append(mdLite(d.text)); }
+});
+$("fWatch").addEventListener("click", async () => {
+  const d = await post("/api/veille/add", artQuery());
+  if (d.error) toast(d.error); else { toast("Sujet suivi : retrouvez-le dans l'onglet Veille."); }
+});
+
+/* thèses EMINES */
+async function loadTheses(quiet) {
+  const d = await get("/api/theses"); if (d._status !== 200) return;
+  const st = $("thStatus"); st.innerHTML = "";
+  st.append(mk("div", "", (d.theses ?? d.count) + " thèse(s) et " + (d.articles ?? 0) + " article(s) lus — " + d.chunks + " passages indexés." + (d.files.length === 0 ? " Ajoutez les thèses ou les articles EMINES (PDF) pour pouvoir vérifier si une piste existe déjà." : "")));
+  if (d.running) {
+    st.append(mk("div", "", "Lecture en cours : " + d.done + " / " + d.total + (d.current ? " — " + d.current : "") + " (les thèses scannées demandent plus de temps ; vous pouvez continuer à utiliser l'agent)."));
+    const bar = mk("div", "sci-prog"), i = mk("i"); i.style.width = (d.total ? Math.round(100 * d.done / d.total) : 5) + "%"; bar.append(i); st.append(bar);
+  }
+  thDocs = d.files || [];
+  const nT = thDocs.filter(f => f.kind !== "article").length, nA = thDocs.length - nT;
+  $("thCntT").textContent = nT + (nT > 1 ? " thèses" : " thèse");
+  $("thCntA").textContent = nA + (nA > 1 ? " articles" : " article");
+  renderThTable();
+}
+let thDocs = [], thView = null;   // thView : null, "these" ou "article"
+function renderThTable() {
+  $("thTileT").classList.toggle("on", thView === "these"); $("thTileA").classList.toggle("on", thView === "article");
+  const box = $("thTable"); box.innerHTML = ""; box.classList.toggle("hidden", !thView); if (!thView) return;
+  const art = thView === "article", list = thDocs.filter(f => (f.kind === "article") === art);
+  const wrap = mk("div", "th-tab-wrap"); wrap.append(mk("h4", "", art ? "Articles EMINES sur cet ordinateur" : "Thèses EMINES sur cet ordinateur"));
+  if (!list.length) { wrap.append(mk("div", "empty", art ? "Aucun article : cliquez sur « + Ajouter des articles (PDF) »." : "Aucune thèse : cliquez sur « + Ajouter des thèses (PDF) ».")); box.append(wrap); return; }
+  const t = mk("table", "th-tab"), hd = mk("thead"), tb = mk("tbody"), hr = mk("tr");
+  ["Titre", "Fichier", "État", ""].forEach(h => hr.append(mk("th", "", h))); hd.append(hr); t.append(hd, tb);
+  list.forEach(f => {
+    const tr = mk("tr");
+    tr.append(mk("td", "", f.title && f.title !== f.file ? f.title : f.file), mk("td", "", f.file));
+    const st = mk("td", f.error ? "err-txt" : (f.indexed ? "ok-txt" : ""), f.error ? f.error : (f.indexed ? "Lu · " + f.chunks + " passages" : "En attente de lecture"));
+    tr.append(st);
+    const act = mk("td", "act");
+    const v = mk("button", "btn-l", "Voir"); v.addEventListener("click", () => window.open("/api/theses/file?name=" + encodeURIComponent(f.name), "_blank", "noopener"));
+    const r = mk("button", "dng", "Retirer"); r.addEventListener("click", async () => {
+      if (!confirm(art ? "Retirer cet article ?" : "Retirer cette thèse ?")) return;
+      const d = await post("/api/theses/delete", {name: f.name}); if (d.error) toast(d.error); loadTheses(); });
+    act.append(v, r); tr.append(act); tb.append(tr);
+  });
+  wrap.append(t); box.append(wrap);
+}
+$("thTileT").addEventListener("click", () => { thView = thView === "these" ? null : "these"; renderThTable(); });
+$("thTileA").addEventListener("click", () => { thView = thView === "article" ? null : "article"; renderThTable(); });
+function addLocalPdfs(kind) {   // kind : "these" ou "article"
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".pdf,application/pdf"; inp.multiple = true;
+  inp.onchange = async () => {
+    for (const f of inp.files) {
+      toast("Envoi de " + f.name + "…");
+      const r = await fetch("/api/theses/upload", {method: "POST", headers: {"X-Filename": encodeURIComponent(f.name), "X-Kind": kind}, body: f});
+      if (!r.ok) { let e = {}; try { e = await r.json(); } catch (x) {} toast((e.error || "Envoi impossible") + " (" + f.name + ")"); }
+      else { thView = kind; }
+    }
+    loadTheses();
+  };
+  inp.click();
+}
+$("thAdd").addEventListener("click", () => addLocalPdfs("these"));
+$("thAddArt").addEventListener("click", () => addLocalPdfs("article"));
+$("thRe").addEventListener("click", async () => { await post("/api/theses/reindex"); loadTheses(); });
+function hitsView(hits) {
+  const f = mk("div");
+  hits.forEach(h => {
+    const c = mk("div", "paper"); c.append(mk("h4", "", h.title || h.name)); c.append(mk("div", "meta", (h.kind === "article" ? "Article EMINES" : "Thèse EMINES") + " · fichier : " + (h.file || h.name) + " · proximité " + h.score));
+    h.passages.slice(0, 2).forEach(p => c.append(mk("div", "pass", p.text.length > 700 ? p.text.slice(0, 700) + "…" : p.text)));
+    f.append(c);
+  });
+  return f;
+}
+const KEY_NAMES = {scopus: "Elsevier (ScienceDirect / Scopus)", springer: "Springer Nature", wos: "Web of Science", ebsco: "EBSCO",
+                   semantic: "Semantic Scholar", openalex: "OpenAlex"};
+function keyRow(title, detail, btnText, btnClass, onClick) {
+  const r = mk("div", "row"), nm = mk("div", "nm"); nm.append(mk("b", "", title), mk("small", "", detail)); r.append(nm);
+  const b = mk("button", btnClass, btnText); b.addEventListener("click", onClick); r.append(b); return r;
+}
+async function keyAction(body, done) {   // retirer ou remettre une clé, puis tout réafficher
+  const d = await post("/api/sources/keys", body);
+  if (d.error) { toast(d.error); return; }
+  toast(done); loadSources();
+}
+async function loadSources() {
+  const d = await get("/api/sources"); if (d._status !== 200) return;
+  const retired = new Set(d.retirees || []), projet = new Set(d.projet || []);
+  // 1. Clés des bases interrogées par l'agent : « Retirer » pour chacune, « Remettre » pour un accès du projet retiré
+  const mb = $("kMain"); mb.innerHTML = "";
+  Object.keys(KEY_NAMES).forEach(k => {
+    const n = KEY_NAMES[k];
+    if (d[k]) mb.append(keyRow(n, (k === "ebsco" ? "profil " : "clé ") + d[k] + " · utilisée par l'agent", "Retirer", "dng", () => {
+      if (!confirm("Retirer la clé " + n + " ? Cette base ne sera plus interrogée.")) return;
+      keyAction({name: k, key: ""}, "Clé " + n + " retirée.");
+    }));
+    else if (retired.has(k) && projet.has(k)) mb.append(keyRow(n, "accès du projet retiré · cette base n'est plus interrogée", "Remettre", "btn-l",
+      () => keyAction({name: k, key: "", restore: true}, "Accès " + n + " remis.")));
+  });
+  if (!mb.children.length) mb.append(mk("div", "meta", "Aucune clé enregistrée."));
+  // 2. Autres clés gardées pour plus tard (sites pas encore interrogés)
+  const ob = $("kOthers"); ob.innerHTML = "";
+  const autres = Object.entries(d.autres || {});
+  if (autres.length) ob.append(mk("div", "meta", "Autres clés enregistrées :"));
+  autres.forEach(([n, m]) => ob.append(keyRow(n, "clé " + m + " · enregistrée (ce site n'est pas encore interrogé par l'agent)", "Retirer", "dng",
+    async () => { const r = await post("/api/sources/other", {site: n, key: ""}); if (r.error) { toast(r.error); return; } toast("Clé " + n + " retirée."); loadSources(); })));
+  // 3. Cases des sources dans la recherche : une base sans clé ne peut pas être cochée
+  [["scopus", "Scopus"], ["springer", "Springer"], ["wos", "Wos"], ["ebsco", "Ebsco"]].forEach(([k, id]) => {
+    $("src" + id).disabled = !d[k]; if (!d[k]) $("src" + id).checked = false;
+    $("k" + id + "Tag").textContent = d[k] ? (k === "ebsco" ? "(identifiants enregistrés)" : "(clé enregistrée)") : (k === "ebsco" ? "(identifiants requis)" : "(clé requise)");
+  });
+  const linked = ["wos", "ebsco"].filter(k => d[k]).map(k => KEY_NAMES[k]);
+  $("kIntro").textContent = (linked.length ? linked.join(" et ") + (linked.length > 1 ? " sont connectés" : " est connecté") + ". " : "")
+    + "OpenAlex, Semantic Scholar, arXiv et HAL ne demandent rien.";
+  $("kStatus").textContent = "Elsevier : " + (d.scopus ? "clé enregistrée (" + d.scopus + ")" : "pas de clé") + " · Springer : " + (d.springer ? "clé enregistrée (" + d.springer + ")" : "pas de clé") + " · Web of Science : " + (d.wos ? "clé enregistrée (" + d.wos + ")" : (retired.has("wos") ? "retirée" : "pas de clé")) + " · EBSCO : " + (d.ebsco ? "profil " + d.ebsco : (retired.has("ebsco") ? "retiré" : "pas d'identifiants"));
+}
+async function saveKey(name, inputId) {
+  if (!$(inputId).value.trim()) { toast("Collez la clé à enregistrer (pour retirer une clé, utilisez « Retirer » plus bas)."); return; }
+  const d = await post("/api/sources/keys", {name, key: $(inputId).value});
+  if (d.error) { toast(d.error); return; }
+  $(inputId).value = ""; toast(d.saved && d.saved.replaced ? "Nouvelle clé enregistrée : elle remplace l'ancienne." : "Clé enregistrée."); loadSources();
+}
+$("kScopusSave").addEventListener("click", () => saveKey("scopus", "kScopus"));
+$("kSpringerSave").addEventListener("click", () => saveKey("springer", "kSpringer"));
+$("kWosSave").addEventListener("click", () => saveKey("wos", "kWos"));
+$("kOtherSite").addEventListener("change", () => $("kOtherNameL").classList.toggle("hidden", $("kOtherSite").value !== "autre"));
+$("kOtherSave").addEventListener("click", async () => {
+  const site = $("kOtherSite").value, key = $("kOtherKey").value.trim(), nom = $("kOtherName").value.trim();
+  if (!key) { toast("Collez la clé à ajouter."); return; }
+  if (site === "autre" && !nom) { toast("Indiquez le nom du site."); return; }
+  const d = site === "autre" ? await post("/api/sources/other", {site: nom, key: key}) : await post("/api/sources/keys", {name: site, key: key});
+  if (d.error) { toast(d.error); return; }
+  $("kOtherKey").value = ""; $("kOtherName").value = "";
+  const sv = d.saved || {}, nm = sv.base ? KEY_NAMES[sv.base] : (site === "autre" ? nom : KEY_NAMES[site]);
+  toast(sv.replaced ? "Nouvelle clé " + nm + " enregistrée : elle remplace l'ancienne." : "Clé " + nm + " enregistrée" + (sv.base && site === "autre" ? " (base déjà interrogée par l'agent)." : "."));
+  loadSources();
+});
+$("kEbscoSave").addEventListener("click", async () => {
+  const prof = $("kEbscoProf").value.trim(), pwd = $("kEbscoPwd").value.trim();
+  if (!prof || !pwd) { toast("Saisissez le profil EBSCO et son mot de passe (pour retirer EBSCO, utilisez « Retirer » plus bas)."); return; }
+  const d = await post("/api/sources/keys", {name: "ebsco", key: prof + "|" + pwd});
+  if (d.error) { toast(d.error); return; }
+  $("kEbscoProf").value = ""; $("kEbscoPwd").value = ""; toast(d.saved && d.saved.replaced ? "Nouveaux identifiants EBSCO : ils remplacent les anciens." : "Identifiants EBSCO enregistrés."); loadSources();
+});
+function leadView(d, out) {
+  out.innerHTML = "";
+  if (d.error) { out.append(mk("div", "sci-note", d.error)); return; }
+  if (d.verdict) out.append(mdLite(d.verdict));
+  if (d.sources && d.sources.length) out.append(mk("div", "meta", "Sources consultées : " + d.sources.join(", ")));
+  Object.entries(d.errors || {}).forEach(([k, v]) => out.append(mk("div", "sci-note", k + " : " + v + " (les autres sources restent consultées).")));
+  if ((d.docs || []).length) { out.append(mk("h4", "", "Travaux EMINES / UM6P les plus proches")); d.docs.forEach(p => out.append(paperCard(p))); }
+  if ((d.hits || []).length) { out.append(mk("h4", "", "Thèses EMINES les plus proches")); out.append(hitsView(d.hits)); }
+}
+async function checkTheses(withVerdict, fileId) {
+  const q = $("thQ").value.trim(), out = $("thOut");
+  if (!q && !fileId) { toast("Décrivez d'abord la piste à vérifier."); return; }
+  out.innerHTML = ""; out.append(mk("div", "empty", withVerdict ? "Recherche dans les bases scientifiques (OpenAlex, HAL…) puis rédaction du verdict : comptez de quelques secondes à quelques minutes selon le moteur d'IA…" : "Recherche des passages…"));
+  if (withVerdict) { $("thGo").disabled = true; $("thPdf").disabled = true; }
+  const d = await post(withVerdict ? "/api/theses/check" : "/api/theses/search", {query: q, file: fileId || ""});
+  $("thGo").disabled = false; $("thPdf").disabled = false;
+  if (withVerdict) { leadView(d, out); return; }
+  out.innerHTML = "";
+  if (d.error) { out.append(mk("div", "sci-note", d.error)); return; }
+  if (!(d.hits || []).length) out.append(mk("div", "empty", "Aucun passage trouvé dans les thèses locales."));
+  else { out.append(mk("h4", "", "Passages des thèses les plus proches")); out.append(hitsView(d.hits)); }
+}
+$("thPdf").addEventListener("click", () => {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".pdf,application/pdf";
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return; toast("Lecture de " + f.name + "…");
+    const r = await fetch("/api/upload", {method: "POST", headers: {"X-Filename": encodeURIComponent(f.name)}, body: f});
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (!r.ok || !d.id) { toast(d.error || "Envoi impossible."); return; }
+    checkTheses(true, d.id);
+  };
+  inp.click();
+});
+$("thGo").addEventListener("click", () => checkTheses(true));
+$("thFind").addEventListener("click", () => checkTheses(false));
+
+/* veille */
+async function loadVeille() {
+  const d = await get("/api/veille"), box = $("veiList"); box.innerHTML = "";
+  $("veiHelp").classList.toggle("hidden", !!(d.topics || []).length);
+  (d.topics || []).forEach(t => {
+    const r = mk("div", "row"), nm = mk("div", "nm"); nm.append(mk("b", "", t.name));
+    nm.append(mk("small", "", t.last_check ? "Dernière vérification : " + new Date(t.last_check * 1000).toLocaleDateString("fr-FR") : "Jamais vérifié"));
+    r.append(nm);
+    const b = mk("button", "", "Voir les nouveautés"); b.addEventListener("click", async () => {
+      const out = $("veiOut"); out.innerHTML = ""; out.append(mk("div", "empty", "Recherche des nouveaux articles…"));
+      const x = await post("/api/veille/check", {id: t.id});
+      if (x.error) { out.innerHTML = ""; out.append(mk("div", "sci-note", x.error)); return; }
+      renderPapers(out, x, "Rien de nouveau depuis la dernière vérification.");
+      if (x.first && (x.papers || []).length) out.prepend(mk("div", "sci-note", "Première vérification : voici les articles les plus récents. La prochaine fois, seuls les nouveaux apparaîtront."));
+      loadVeille();
+    });
+    const del = mk("button", "dng", "Ne plus suivre"); del.addEventListener("click", async () => { await post("/api/veille/delete", {id: t.id}); loadVeille(); });
+    r.append(b, del); box.append(r);
+  });
+}
+
+document.querySelectorAll(".tool[data-task]").forEach(c => c.addEventListener("click", () => startTask(c.dataset.task)));
+function startTask(k) {
+  if (guard()) return;
+  conv.mode = null; renderAll();
+  const n = files.filter(isPdf).length;
+  if (k === "comparaison") {
+    if (n >= 2) return runTask(k, LABEL[k]);
+    pending = k; setHint("Choisissez au moins 2 PDF à comparer (sélection multiple possible)."); $("fileInput").click(); return;
+  }
+  if (n) return runTask(k, LABEL[k]);
+  pending = k; setHint("Choisissez le PDF à analyser."); $("fileInput").click();
+}
+function card(k) {
+  if (guard()) return;
+  if (k === "resume") return startTask("resume");
+  if (k === "articles") return openSci("art");
+  let note = "";
+  if (conv.mode !== k && conv.messages.length) {   // nouveau mode : on repart d'un contexte vide (ni les réponses ni les documents d'avant)
+    conv.ctxFrom = conv.messages.length;
+    note = "Mode « " + MODES[k].label + " » : votre prochaine question est traitée comme une nouvelle demande, sans les documents ni les réponses précédentes de cette discussion.";
+  }
+  conv.mode = k; renderAll();
+  if (k === "donnees") {
+    if (files.some(f => f.kind === "data")) { setHint(""); return sendText("Analyse ces données : décris leur structure, les points d'attention et propose les analyses les plus utiles."); }
+    pending = "donnees"; setHint("Choisissez un fichier CSV ou Excel à analyser (ou posez une question générale)."); $("fileInput").click(); return;
+  }
+  setHint(note); $("promptInput").focus();
+}
+
+/* ================= pièces jointes ================= */
+let libOnly = false;
+$("attachBtn").addEventListener("click", () => { libOnly = false; $("fileInput").click(); });
+$("fileInput").addEventListener("change", () => { const only = libOnly; libOnly = false; addFiles($("fileInput").files, only); $("fileInput").value = ""; });
+["dragenter", "dragover"].forEach(ev => $("main").addEventListener(ev, e => { e.preventDefault(); $("main").classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => $("main").addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" || e.target === $("main")) $("main").classList.remove("drag"); }));
+$("main").addEventListener("drop", e => { libOnly = false; addFiles(e.dataTransfer.files, false); });
+async function addFiles(list, onlyLibrary) {
+  list = Array.from(list);  // copie : le navigateur vide la liste d'origine juste après
+  const act = pending; pending = null; const added = [];
+  for (const f of list) {
+    if (!/\.(pdf|csv|tsv|xlsx|xls)$/i.test(f.name)) { setHint("« " + f.name + " » : formats acceptés : PDF, CSV, Excel."); continue; }
+    if (!onlyLibrary && files.length >= MAX) { setHint("Maximum " + MAX + " documents par conversation."); break; }
+    if (!onlyLibrary && files.some(x => x.name === f.name && x.size === f.size)) continue;
+    setHint("Envoi de « " + f.name + " »...");
+    const r = await fetch("/api/upload", {method: "POST", headers: {"X-Filename": encodeURIComponent(f.name), "Content-Type": /\.pdf$/i.test(f.name) ? "application/pdf" : "application/octet-stream"}, body: f});
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (r.status === 401) { location.reload(); return; }
+    if (!r.ok) { setHint(d.error || "Échec de l'envoi."); continue; }
+    setHint("");
+    if (onlyLibrary) { toast("« " + d.name + " » ajouté à la bibliothèque."); continue; }
+    if (!files.some(x => x.id === d.id)) files.push({id: d.id, name: d.name, size: f.size, kind: d.kind, fresh: true});
+    added.push(d); renderAttached();
+  }
+  if (onlyLibrary) return loadLib();
+  if (act === "comparaison") {
+    if (files.filter(isPdf).length >= 2) runTask("comparaison", LABEL.comparaison);
+    else { pending = "comparaison"; setHint("Un seul PDF reçu : ajoutez-en au moins un autre pour comparer."); }
+  }
+  else if (TASKS[act] && added.some(d => d.kind === "pdf")) runTask(act, LABEL[act]);
+  else if (act === "donnees" && added.some(d => d.kind === "data")) { conv.mode = "donnees"; sendText("Analyse ces données : décris leur structure, les points d'attention et propose les analyses les plus utiles."); }
+}
+
+/* ================= envoi ================= */
+const LOST = "La connexion avec le programme est perdue. Vérifiez que la fenêtre noire (Lancer.bat) est toujours ouverte, puis réessayez.";
+function detect(t) {
+  const n = norm(t);
+  const docRef = /document|article|these|pdf|papier|fichier|memoire|texte|etude|rapport/.test(n);
+  let k = null;
+  if (/compar|difference|similitude|\bversus\b|\bvs\b|confronte|mets? en parallele/.test(n)) k = "comparaison";
+  else if (/litterature|etat de l.art|state of the art|bibliograph|travaux (connexes|relies|existants|anterieurs)/.test(n)) k = "litterature";
+  else if (/\brevue\b|evalu|critique|relecture|relis|peer.?review|\breview\b|forces et faiblesses|apprecie|juge la qualite/.test(n)) k = "revue";
+  else if (/analys|examin|audit/.test(n) && (docRef || n.split(/\s+/).length <= 4)) k = "revue";
+  else if (/resum|synthe|summar|abstract|en bref|l.essentiel|tl;?dr|idee principale|de quoi (parle|traite)|que dit/.test(n)) k = "resume";
+  if (k && k !== "comparaison" && (t.length > 110 || /chapitre|partie|section|page |phrase|lignes|mots|paragraphe|introduction|conclusion|figure|tableau|equation/.test(n))) k = null;
+  return k;
+}
+function pickByText(text, pool) {  // « fais la revue du deuxième document », « résume article_x »
+  const n = norm(text);
+  const byName = pool.filter(f => { const b = norm(f.name.replace(/\.[^.]+$/, "")); return b.length >= 4 && n.includes(b); });
+  if (byName.length) return byName;
+  const ord = [[/\b(premier|premiere|1er|1ere|first)\b/, 0], [/\b(deuxieme|second|seconde|2e|2eme)\b/, 1], [/\b(troisieme|3e|3eme)\b/, 2], [/\b(dernier|derniere|last)\b/, pool.length - 1]];
+  for (const [re, i] of ord) if (re.test(n) && pool[i]) return [pool[i]];
+  return null;
+}
+async function autoAttach(text) {  // « résume article_supply_chain » : retrouve le document dans la Bibliothèque
+  const n = norm(text);
+  let d = libData; try { const r = await get("/api/library"); if (r._status === 200) d = libData = r; } catch (e) {}
+  let added = 0;
+  d.docs.forEach(x => { const b = norm(x.name.replace(/\.[^.]+$/, "")); if (b.length >= 4 && n.includes(b) && !files.some(f => f.id === x.id) && files.length < MAX) { files.push({id: x.id, name: x.name, size: x.size, kind: x.kind, fresh: true}); added++; } });
+  if (added) renderAttached();
+  return added;
+}
+function snapshot(c) { return {id: c.id, title: c.title, mode: c.mode || null, ctx: c.ctxFrom || 0, messages: JSON.parse(JSON.stringify(c.messages))}; }
+const NEW_TITLE = "Nouvelle discussion";
+const T_KINDS = [[/compar/, "Comparaison de thèses"], [/revue de litt|[ée]tat de l.art/, "Revue de littérature"], [/revue/, "Revue scientifique"], [/r[ée]sum/, "Résumé"],
+  [/h[\s-]?index|facteur d.impact|impact factor|quartile|sjr/, "Indicateurs bibliométriques"], [/article|publication/, "Articles scientifiques"]];
+const T_STOP = new Set("le la les un une des de du et ou au aux en dans sur pour par avec sans ce cet cette ces mon ma mes son sa ses notre votre leur je tu il elle on nous vous me moi qui que quoi est sont fait fais faire donne donner peux peut stp svp merci bonjour quel quelle quels quelles comment pourquoi combien pas plus tres tout tous document documents pdf fichier these theses revue resume article articles comparer compare explique cherche trouve montre parle deux h-index".split(" "));
+function provTitle(c) {
+  const u = c.messages.find(m => m.role === "user"); if (!u) return NEW_TITLE;
+  const low = String(u.content).toLowerCase(), k = (T_KINDS.find(([re]) => re.test(low)) || [])[1] || "";
+  const words = []; (low.match(/[\wÀ-ÿ'’-]+/g) || []).forEach(w => { w = w.replace(/^['’-]+|['’-]+$/g, ""); const f = w.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); if (w.length >= 4 && !T_STOP.has(f) && !words.includes(w)) words.push(w); });
+  const topic = words.slice(0, 3).join(" ");
+  const t = k && topic ? k + " : " + topic : (k || (topic ? topic[0].toUpperCase() + topic.slice(1) : NEW_TITLE));
+  return t.slice(0, 60);
+}
+function save(c) {
+  if (!c.title) c.title = provTitle(c);
+  const snap = snapshot(c); post("/api/conv/save", snap);
+  convs = convs.filter(k => k.id !== c.id); convs.unshift(snap); renderHist();
+}
+function waitText(c) { const t = Math.round((Date.now() - (c.waitStart || Date.now())) / 1000); return c.wait + "\n⏱ " + Math.floor(t / 60) + " min " + String(t % 60).padStart(2, "0") + " s"; }
+setInterval(() => { if (conv && conv.wait) { const w = document.querySelector("#msgList .bub.wait .wt"); if (w) w.textContent = waitText(conv); } }, 1000);
+function setWait(c, text) { if (!c.wait) c.waitStart = Date.now(); c.wait = text; live[c.id] = c; if (conv === c) { renderMessages(); renderAttached(); updateSend(); renderHist(); } }
+async function retitle(c) {
+  if (c.titleBusy || Object.keys(live).length) return;
+  const ok = c.messages.filter(m => !m.err), exch = Math.floor(ok.length / 2), first = (ok.find(m => m.role === "user") || {}).content || "";
+  if (!ok.some(m => m.role === "assistant")) return;
+  const stale = !c.title || c.title === NEW_TITLE || c.title === provTitle(c) || c.title === first.replace(/\s+/g, " ").slice(0, 40);
+  if (!stale && ![3, 6, 10].includes(exch)) return;
+  c.titleBusy = true;
+  try {
+    const d = await post("/api/conv/title", {messages: ok.slice(-8).map(m => ({role: m.role, content: String(m.content).slice(0, 600), files: m.files || []}))});
+    if (d && d.title) { c.title = d.title; post("/api/conv/save", snapshot(c)); convs = convs.map(k => k.id === c.id ? snapshot(c) : k); renderHist(); }
+  } catch (e) {}
+  c.titleBusy = false;
+}
+function endTurn(c) {
+  c.wait = null; c.cancelable = false; delete live[c.id]; save(c); retitle(c);
+  if (conv === c) renderAll(); else { renderHist(); toast("Analyse terminée dans « " + c.title + " » : cliquez dessus dans la liste pour la lire."); }
+}
+$("promptForm").addEventListener("submit", e => { e.preventDefault(); sendText($("promptInput").value); });
+function clearInput() { $("promptInput").value = ""; updateSend(); }
+function say(userText, botText) {
+  const c = conv; c.messages.push({role: "user", content: userText}, {role: "assistant", content: botText, err: true}); clearInput(); save(c); renderAll();
+}
+function consumeInput(c, text) {
+  const names = files.filter(f => f.fresh).map(f => f.name); files.forEach(f => f.fresh = false);
+  c.messages.push(names.length ? {role: "user", content: text, files: names} : {role: "user", content: text});
+  clearInput(); $("home").classList.add("hidden");
+}
+
+async function sendText(raw) {
+  const text = (raw || "").trim(); if (!text) return; if (guard()) return;
+  if (!conv.mode && !files.length && detect(text)) await autoAttach(text);
+  const pdfs = files.filter(isPdf);
+  const k = conv.mode ? null : detect(text);
+  if (k === "comparaison" && pdfs.length < 2) {
+    if (!files.length && /these|pdf|document|article|fichier|memoire/.test(norm(text))) return say(text, "Pour comparer, joignez au moins 2 PDF avec le trombone, puis écrivez « compare ces documents ».");
+    return chatQA(text);
+  }
+  if (k && pdfs.length) return runTask(k, text);
+  if (k && !files.length && /these|pdf|document|article|fichier|memoire|ce texte/.test(norm(text))) return say(text, "Joignez d'abord votre document PDF avec le trombone (à gauche de la barre), puis redemandez-moi.");
+  chatQA(text);
+}
+
+function releaseFiles(c, used) {   // les fichiers envoyés quittent la barre dès que le résultat est donné (ils restent ouvrables depuis la discussion et la Bibliothèque)
+  if (!used.length) return;
+  c.docs = used.map(f => ({id: f.id, name: f.name, size: f.size, kind: f.kind})); c.docsAt = c.messages.length;
+  const gone = new Set(used.map(f => f.id));
+  if (conv === c) files = files.filter(f => !gone.has(f.id)); else if (attachedMap[c.id]) attachedMap[c.id] = attachedMap[c.id].filter(f => !gone.has(f.id));
+}
+async function chatQA(text) {
+  const c = conv, sent = files.slice(), unread = files.some(f => !readIds.has(f.id)), from = c.ctxFrom || 0;
+  let prior = [];
+  if (!c.mode) {   // question de suivi : on garde les documents de la discussion (seulement depuis le dernier changement de mode)
+    if (c.docs && (c.docsAt || 0) >= from) prior = c.docs;
+    else { const lm = c.messages.slice(from).reverse().find(m => m.files && m.files.length); prior = lm ? lm.files.map(n => libData.docs.find(x => x.name === n)).filter(Boolean) : []; }
+  }
+  const ids = sent.length ? sent.map(f => f.id) : prior.map(f => f.id);   // en mode « Explorer une idée » : seulement un document joint à CETTE question
+  consumeInput(c, text); setHint("");
+  c.cancelable = true; c.cancelKind = "chat";
+  setWait(c, unread ? "Lecture des documents en cours (un scan peut prendre quelques minutes)..." : "U-Research réfléchit..."); save(c); renderAttached();
+  let d;
+  try { d = await post("/api/chat", {messages: c.messages.slice(from).filter(m => !m.err).map(m => ({role: m.role, content: m.content})), files: ids, mode: c.mode, conv: c.id}); }
+  catch (e) { d = {error: LOST}; }
+  if (d._status === 401) { location.reload(); return; }
+  if (d.reply) { ids.forEach(i => readIds.add(i)); c.messages.push({role: "assistant", content: d.reply, chat: true}); releaseFiles(c, sent); }
+  else { c.messages.push({role: "assistant", content: d.error || "Une erreur est survenue.", err: true}); if (d.needs_key && conv === c) openSettings(); }
+  endTurn(c);
+}
+
+async function runTask(kind, text) {
+  if (guard()) return;
+  const pool = files.filter(isPdf);
+  const used = kind === "comparaison" ? pool : (pickByText(text, pool) || (pool.some(f => f.fresh) ? pool.filter(f => f.fresh) : pool));
+  if (kind === "comparaison" && (used.length < 2 || used.length > MAX)) return say(text, "Pour comparer, joignez entre 2 et " + MAX + " PDF.");
+  if (!used.length) return say(text, "Joignez d'abord un document PDF.");
+  const c = conv; setHint("");
+  c.messages.push({role: "user", content: text, files: used.map(f => f.name)}); files.forEach(f => f.fresh = false);
+  clearInput(); $("home").classList.add("hidden");
+  const full = $("fullChk").checked || /complet|detaill|integral|exhaustif|en entier/.test(norm(text));
+  const head = {resume: "Résumé en cours…", revue: "Revue scientifique en cours…", litterature: "Revue de littérature en cours…",
+                comparaison: "Comparaison en cours…"}[kind] || "Analyse en cours…";
+  c.cancelable = true; c.cancelKind = "job";
+  setWait(c, head); save(c); renderAttached();
+  let r;
+  try { r = await post("/api/run", {task: kind, files: used.map(f => f.id), full}); } catch (e) { r = {error: LOST}; }
+  if (r.error) {
+    c.messages.push({role: "assistant", content: r._status === 409 ? "Une autre analyse est déjà en cours (dans une autre conversation). Attendez qu'elle se termine, puis relancez." : r.error, err: true});
+    if (r.needs_key && conv === c) openSettings(); return endTurn(c);
+  }
+  let fails = 0;
+  for (;;) {
+    await new Promise(res => setTimeout(res, 1500));
+    let s;
+    try { s = await get("/api/status"); fails = 0; } catch (e) { if (++fails < 8) continue; c.messages.push({role: "assistant", content: LOST, err: true}); return endTurn(c); }
+    if (s._status === 401) { location.reload(); return; }
+    if (s.state === "running") continue;  // pas de messages techniques pendant le travail
+    if (s.state === "done") { used.forEach(f => readIds.add(f.id)); c.messages.push({role: "assistant", content: s.result, filename: s.filename}); releaseFiles(c, used); }
+    else c.messages.push({role: "assistant", content: s.error || "Une erreur est survenue.", err: true});
+    return endTurn(c);
+  }
+}
+
+startApp();
+</script>
+</body>
+</html>

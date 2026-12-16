@@ -6,6 +6,7 @@ import re
 from parametres import ensure_package
 from moteur_ia import call_qwen, get_engine
 from outils_recherche import _fold
+from formules import LATEX_RULE, apply_formula_policy, asks_formula, source_rule, wiki_math_source
 
 
 # ---- chatbot : questions-réponses, avec ou sans thèse jointe ----------------
@@ -15,13 +16,14 @@ CHAT_SYSTEM = (
     "en t'adaptant au niveau de la personne ; tu ne changes de langue que si la personne écrit sa question dans une autre langue. RÈGLE ABSOLUE : n'invente JAMAIS "
     "d'information sur une personne, une thèse, un article, une publication, un chiffre ou une source. Si une information ne vient ni des documents joints "
     "ni des résultats de recherche fournis plus bas, et que tu n'en es pas sûr à 100 %, réponds « Je n'ai pas cette information de façon fiable » "
-    "et propose d'utiliser l'onglet « Articles scientifiques » (recherche automatique sur OpenAlex, HAL…). Ne dis pas que tu ne peux pas "
+    "et propose d'utiliser la rubrique « Recherche scientifique » (recherche automatique sur OpenAlex, HAL…). Ne dis pas que tu ne peux pas "
     "consulter de sources : le programme sait chercher dans des bases scientifiques. Ne décris JAMAIS une personne (métier, université, "
     "nationalité, domaine, publications) si elle n'apparaît pas dans les documents ou les résultats fournis : dis seulement que tu n'as pas "
-    "d'information vérifiée sur elle et propose de chercher son nom dans l'onglet « Articles scientifiques », champ « Auteur ». "
+    "d'information vérifiée sur elle et propose de chercher son nom dans la rubrique « Recherche scientifique », champ « Auteur ». "
     "FORMULES : ne donne AUCUNE formule mathématique, sauf si la question demande explicitement une formule, un calcul ou une "
-    "démonstration. Quand tu en donnes une, écris toujours ses conditions de validité (hypothèses, domaine, unités ; par exemple "
-    "P(A ∩ B) = P(A) × P(B) seulement si A et B sont indépendants) et termine par « Merci de vérifier ces formules »."
+    "démonstration. Quand tu en donnes une, écris-la en LaTeX, seule sur sa ligne, entre $$ et $$ (jamais avec ^ ou / en texte "
+    "simple), et écris toujours avant elle ses conditions de validité (hypothèses, domaine, unités ; par exemple : si A et B sont "
+    "indépendants, $$P(A \\cap B) = P(A) \\times P(B)$$)."
 )
 CHAT_THESIS_RULE = (
     "\n\nL'utilisateur a joint à la conversation le ou les document(s) PDF suivant(s) : {names}. "
@@ -202,6 +204,11 @@ def chat_answer(history: list[dict], chunks: list[str] | None, names: list[str] 
             chunks, last_q, 3500 if get_engine() == "local" else 6000)
     if "emines" in _fold(last):
         system += "\n\n" + EMINES_FACTS
+    src = None
+    if asks_formula(last):   # formules demandées : exactes (Wikipédia) si possible, toujours en vraie notation mathématique
+        if not chunks and not data_text and mode in (None, ""):
+            src = wiki_math_source(last)
+        system += source_rule(src) if src else LATEX_RULE
     system += "\n\nRappel : réponds en français (sauf si la dernière question est écrite dans une autre langue)."
     if mode == "idees":
         history = history[:-1] + [{"role": "user", "content": (
@@ -218,7 +225,7 @@ def chat_answer(history: list[dict], chunks: list[str] | None, names: list[str] 
             reply = reply.rstrip() + "\n\n" + RESTART_NOTE
     if _OLD_SPECIALTY_RE.search(reply) and "supply" not in _fold(last):
         return IDENTITY_ANSWER  # sécurité : l'IA ne doit jamais se présenter comme spécialisée en supply chain
-    return apply_formula_policy(reply, last)
+    return apply_formula_policy(reply, last, src)
 
 
 _IDEA_HEADS = ("problematique", "angles", "questions de recherche", "methode", "mots-cles", "risques")
@@ -231,53 +238,6 @@ def _missing_heads(text: str) -> int:
     f = _fold(text).replace("mots cles", "mots-cles")
     return sum(1 for h in _IDEA_HEADS if h not in f)
 
-
-# ---- Formules : seulement si on les demande, toujours avec l'avertissement « Merci de vérifier » ----
-_ASKS_FORMULA = re.compile(r"\b(formules?|equations?|calcul|calculs|calcule|calculer|calculez|integrale?s?|integral|derivee?s?|deriver|"
-                           r"demontre|demontrer|demonstration|resou|resoudre|theoremes?|expression mathematique|loi de [a-z]+|"
-                           r"formula|equation|compute|derivative|proof)\b")
-_MATH_SYM = re.compile(r"[∫∑∏√≤≥≠∂∞∩∪∈±×÷πσμλΔ]|\\(?:frac|int|sum|sqrt|cdot|times)|\^\s*[\d(a-z]|\b[a-zA-Z]_\{?\w")
-_EQ = re.compile(r"(?:^|[\s(:])[A-Za-zα-ωΑ-Ω][\w()'’,∩∪|]*\s*(?:=|≈|≤|≥)\s*\S")
-FORMULA_WARNING = ("⚠️ **Merci de vérifier ces formules** dans une source de référence (cours, manuel) avant de les utiliser, "
-                   "et de respecter leurs conditions d'utilisation.")
-NO_FORMULA_NOTE = ("_Je n'affiche pas de formules mathématiques ici : demandez-les explicitement si vous en avez besoin "
-                   "(elles seront données avec leurs conditions d'utilisation, à vérifier)._")
-
-
-def _is_formula_line(line: str) -> bool:
-    t = line.strip().lstrip("-*•0123456789.) ").strip()
-    if not t or t.startswith("|"):
-        return False
-    if t.startswith(("=", "≈")) and any(c.isdigit() or c.isalpha() for c in t):
-        return True  # suite d'un calcul : « = 8/3 + 6 - 8 »
-    return bool(_MATH_SYM.search(t) or (_EQ.search(t) and sum(c.isdigit() or c in "+-*/=()^" for c in t) >= 3))
-
-
-def apply_formula_policy(reply: str, question: str) -> str:
-    """Pas de formules si elles ne sont pas demandées ; sinon, avertissement « Merci de vérifier » toujours présent."""
-    lines = reply.split("\n")
-    flagged = [_is_formula_line(l) for l in lines]
-    if not any(flagged):
-        return reply
-    if _ASKS_FORMULA.search(_fold(question)):
-        if "merci de verifier" not in _fold(reply):
-            reply = reply.rstrip() + "\n\n" + FORMULA_WARNING
-        return reply
-    out = []
-    for line, f in zip(lines, flagged):
-        if f or re.search(r"\bformules?\b", _fold(line)):
-            continue  # ligne de formule (ou qui annonce des formules) retirée
-        out.append(line)
-    # titres restés sans contenu (« **Formules** » suivi de rien)
-    cleaned = []
-    for i, line in enumerate(out):
-        is_head = bool(re.match(r"^\s*(#+\s|\*\*[^*]+\*\*\s*:?\s*$)", line))
-        nxt = next((x for x in out[i + 1:] if x.strip()), "")
-        if is_head and (not nxt or re.match(r"^\s*(#+\s|\*\*[^*]+\*\*\s*:?\s*$)", nxt)):
-            continue
-        cleaned.append(line)
-    text = re.sub(r"\n{3,}", "\n\n", "\n".join(cleaned)).strip()
-    return text + "\n\n" + NO_FORMULA_NOTE
 
 TITLE_PROMPT = """Voici une discussion entre un utilisateur et un assistant de recherche scientifique.
 Écris le TITRE de cette discussion : une courte phrase en français de 3 à 7 mots qui résume le sujet de TOUTE la
@@ -315,7 +275,7 @@ _TITLE_KINDS = [
     (r"r[ée]sum", "Résumé"),
     (r"h[\s-]?index|facteur d.impact|impact factor|quartile|sjr", "Indicateurs bibliométriques"),
     (r"piste|existe[- ]t[- ]il", "Piste dans les thèses EMINES"),
-    (r"article|publication|litt[ée]rature", "Articles scientifiques"),
+    (r"article|publication|litt[ée]rature", "Recherche scientifique"),
 ]
 
 

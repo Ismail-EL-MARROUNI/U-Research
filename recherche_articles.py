@@ -7,11 +7,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 from parametres import requests
 from outils_recherche import (
-    OPENALEX_URL, SOURCE_NAMES, _clean_doi, _default_sources, _fold, _http_json, _paper, author_match, inst_match, institution_info,
+    OPENALEX_URL, SOURCE_NAMES, _clean_doi, _default_sources, _fold, _http_json, _paper, author_match,
 )
+from universites import inst_evidence, inst_member, resolve_institution
 from recherche_semantique import rank_by_meaning
 from sources_articles import (
-    OA_SELECT, _oa_work, _search_arxiv, _search_hal, _search_openalex, _search_scopus, _search_semantic,
+    OA_SELECT, _oa_authorships, _oa_work, _search_arxiv, _search_hal, _search_openalex, _search_scopus,
     _search_springer, _search_wos, _search_ebsco,
 )
 
@@ -42,11 +43,21 @@ def _clean_query(raw: dict) -> dict:
 
 def _oa_apply(p: dict, w: dict):
     """Complète un article avec sa fiche OpenAlex : affiliations de tous les auteurs, noms des auteurs, année."""
-    affs = []
+    affs, ids = [], list(p.get("_inst_ids") or [])
     for a in w.get("authorships") or []:
-        affs += [i.get("display_name") or "" for i in (a.get("institutions") or [])]
+        for i in a.get("institutions") or []:
+            affs.append(i.get("display_name") or "")
+            for u in [i.get("id")] + list(i.get("lineage") or []):   # l'établissement et ses maisons mères
+                u = str(u or "").rsplit("/", 1)[-1]
+                if u and u not in ids:
+                    ids.append(u)
         affs += list(a.get("raw_affiliation_strings") or [])
-    p["_aff"] = (p.get("_aff", "") + " " + " ".join(_fold(" ".join(affs)).split())).strip()
+    segs = [" ".join(_fold(x).split()) for x in affs if x and x.strip()]
+    p["_affs"] = list(p.get("_affs") or []) + segs
+    p["_aff"] = (p.get("_aff", "") + " " + " ".join(segs)).strip()
+    p["_inst_ids"] = ids
+    p["_oa_auth"] = list(p.get("_oa_auth") or []) + _oa_authorships(w.get("authorships") or [])
+    p["_raw_affs"] = list(p.get("_raw_affs") or []) + [str(r) for a in (w.get("authorships") or []) for r in (a.get("raw_affiliation_strings") or [])]
     p["_oa_authors"] = [((a.get("author") or {}).get("display_name") or "") for a in (w.get("authorships") or [])]
     if not p["year"] and w.get("publication_year"):
         p["year"] = w["publication_year"]
@@ -57,7 +68,7 @@ def _verify_with_openalex(papers: list[dict]) -> bool:
     """Va chercher la fiche OpenAlex de chaque article (par DOI, sinon par titre identique). Renvoie False si OpenAlex est injoignable."""
     sel = "doi,title,display_name,publication_year,authorships"
     ok = True
-    with_doi = [p for p in papers if p.get("doi")]
+    with_doi = [p for p in papers if p.get("doi") and not p.get("_oa_checked")]
     for i in range(0, len(with_doi), 40):
         chunk = with_doi[i:i + 40]
         try:
@@ -108,17 +119,22 @@ def search_papers(raw: dict) -> dict:
     if shown_sort == "citations":
         q["sort"] = "relevance"  # on cherche les articles les plus PROCHES du sujet, puis on les range du plus cité au moins cité
     errors, notes, jobs = {}, [], {}
-    funcs = {"openalex": _search_openalex, "semantic": _search_semantic, "arxiv": _search_arxiv, "hal": _search_hal,
+    inst_note = ""
+    if q["institution"]:   # le nom de l'université est vérifié AVANT toute recherche : un nom faux ne donne aucun résultat
+        res = resolve_institution(q["institution"])
+        if res.get("ok") is False:
+            return {"papers": [], "errors": {}, "notes": [], "error": res["message"], "inst_error": True}
+        inst_note = res.get("message", "")
+    funcs = {"openalex": _search_openalex, "arxiv": _search_arxiv, "hal": _search_hal,
              "scopus": _search_scopus, "springer": _search_springer, "wos": _search_wos,
              "ebsco": _search_ebsco}
     for src in q["sources"]:
+        if src not in funcs:   # ex. Semantic Scholar (retiré) dans un ancien sujet de veille
+            continue
         if q["doc_type"] == "these" and src not in ("openalex", "hal"):
             continue
         if src == "arxiv" and (q["min_citations"] or q["institution"] or q["doi"] or not q["query"] and not q["author"]):
             notes.append("arXiv ignoré pour cette recherche (pas de citations, d'université ni de DOI disponibles sur arXiv).")
-            continue
-        if src == "semantic" and q["institution"]:
-            notes.append("Semantic Scholar ignoré : il ne permet pas de filtrer par université (OpenAlex le fait).")
             continue
         jobs[src] = (src, q)
     if q["author"] and q["doc_type"] != "these":  # les THÈSES de l'auteur sont cherchées en plus (OpenAlex, HAL)
@@ -150,7 +166,7 @@ def search_papers(raw: dict) -> dict:
                 if err:
                     errors[SOURCE_NAMES[jobs[key][0]]] = err
     merged: dict[str, dict] = {}
-    order = ["these:openalex", "these:hal", "openalex", "hal", "wos", "ebsco", "scopus", "springer", "semantic", "arxiv", "crossref"]
+    order = ["these:openalex", "these:hal", "openalex", "hal", "wos", "ebsco", "scopus", "springer", "arxiv", "crossref"]
     for key in order + [k for k in results if k not in order]:
         for p in results.get(key, []):
             k = _paper_key(p)
@@ -170,6 +186,11 @@ def search_papers(raw: dict) -> dict:
                 if len(p["authors"]) > len(m["authors"]):
                     m["authors"] = p["authors"]
                 m["_aff"] = (m.get("_aff", "") + " " + p.get("_aff", "")).strip()
+                m["_affs"] = list(m.get("_affs") or []) + list(p.get("_affs") or [])
+                m["_inst_ids"] = list(dict.fromkeys(list(m.get("_inst_ids") or []) + list(p.get("_inst_ids") or [])))
+                m["_raw_affs"] = list(m.get("_raw_affs") or []) + list(p.get("_raw_affs") or [])
+                m["_oa_auth"] = list(m.get("_oa_auth") or []) + list(p.get("_oa_auth") or [])
+                m["_oa_checked"] = m.get("_oa_checked") or p.get("_oa_checked")
                 for f in ("par_sens", "par_champs", "_inst_server", "_auth_server"):
                     m[f] = m.get(f) or p.get(f)
                 if p["source"] not in m["source"]:
@@ -183,7 +204,7 @@ def search_papers(raw: dict) -> dict:
     # 0. Vérification : pour chaque article dont l'affiliation, l'auteur ou l'année n'est pas connu, on va chercher sa fiche
     #    OpenAlex (par DOI, sinon par titre exact). Aucune base n'est crue sur parole.
     def _unknown(p):
-        return ((q["institution"] and not inst_match(p.get("_aff", ""), q["institution"]))
+        return ((q["institution"] and not inst_member(p, q["institution"]))
                 or (q["author"] and not any(author_match(q["author"], a) for a in p["authors"]))
                 or ((q["year_from"] or q["year_to"]) and not p["year"]))
     todo = [p for p in papers if _unknown(p)]
@@ -194,7 +215,13 @@ def search_papers(raw: dict) -> dict:
         papers = [p for p in papers if p["year"] and (not q["year_from"] or p["year"] >= q["year_from"]) and (not q["year_to"] or p["year"] <= q["year_to"])]
     # 2. Établissement : l'affiliation de l'article (ou de sa fiche OpenAlex) doit correspondre — sinon il est écarté
     if q["institution"]:
-        papers = [p for p in papers if inst_match(p.get("_aff", ""), q["institution"])]
+        kept = []
+        for p in papers:
+            proof = inst_evidence(p, q["institution"])
+            if proof:
+                p["inst_proof"] = proof[:200]   # affiché sous l'article : la preuve qu'il vient bien de cet établissement
+                kept.append(p)
+        papers = kept
     # 3. Auteur : un des auteurs de l'article doit être la personne demandée
     if q["author"]:
         papers = [p for p in papers if any(author_match(q["author"], a) for a in p["authors"] + p.get("_oa_authors", []))]
@@ -217,7 +244,7 @@ def search_papers(raw: dict) -> dict:
         print(f"[recherche] {k} : {v}", file=sys.stderr)
     for n in notes:
         print(f"[recherche] {n}", file=sys.stderr)
-    shown = []
+    shown = [inst_note] if inst_note else []
     no_key = [k for k, v in errors.items() if "à ajouter" in v]  # base dont la clé a été retirée (ou jamais ajoutée)
     if no_key:
         shown.append(" et ".join(no_key) + (" n'est" if len(no_key) == 1 else " ne sont") + " pas connecté" + ("" if len(no_key) == 1 else "s")
@@ -231,7 +258,7 @@ def search_papers(raw: dict) -> dict:
         shown.append(f"Aucun des articles trouvés n'a pu être confirmé comme venant de « {q['institution']} » : ils ont tous été écartés. "
                      "Essayez une autre période ou d'autres bases.")
     for p in papers:
-        for f in ("_aff", "_inst_server", "_auth_server", "_oa_authors", "_oa_checked"):
+        for f in ("_aff", "_affs", "_raw_affs", "_oa_auth", "_inst_ids", "_inst_server", "_auth_server", "_oa_authors", "_oa_checked"):
             p.pop(f, None)
     out = {"papers": papers[:q["limit"] * 2], "errors": {}, "notes": shown, "sort": shown_sort, "sources": [SOURCE_NAMES[x] for x in q["sources"]]}
     if q["author"] and q["doc_type"] != "these":  # thèses de l'auteur présentées à part, avant ses articles
@@ -255,11 +282,11 @@ def similar_papers(raw: dict) -> dict:
     except Exception as e:
         errors["OpenAlex"] = str(e)[:120]
     if not papers and title:  # à défaut : articles proches par le titre
-        res = search_papers({"query": title, "limit": 10, "sources": ["openalex", "semantic"], "strict": False})
+        res = search_papers({"query": title, "limit": 10, "sources": ["openalex"], "strict": False})
         key = _paper_key(_paper(title=title, doi=doi))
         papers = [p for p in res["papers"] if _paper_key(p) != key][:10]
         errors.update(res["errors"])
     for p in papers:
-        for f in ("_aff", "_inst_server", "_auth_server"):
+        for f in ("_aff", "_affs", "_raw_affs", "_oa_auth", "_inst_ids", "_inst_server", "_auth_server", "_oa_authors", "_oa_checked"):
             p.pop(f, None)
     return {"papers": papers, "errors": errors}

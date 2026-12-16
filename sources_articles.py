@@ -1,4 +1,4 @@
-"""Une fonction par base scientifique : OpenAlex, Semantic Scholar, arXiv, HAL, Scopus, Springer, Web of Science, Crossref."""
+"""Une fonction par base scientifique : OpenAlex, arXiv, HAL, Scopus, Springer, Web of Science, Crossref."""
 
 import os
 import re
@@ -8,9 +8,10 @@ from urllib.parse import quote
 
 from parametres import requests
 from outils_recherche import (
-    ARXIV_URL, CROSSREF_URL, EBSCO_URL, HAL_URL, OPENALEX_URL, PAPER_HEADERS, S2_URL, SCOPUS_URL, SPRINGER_URL,
-    WOS_EXPANDED_URL, WOS_STARTER_URL, _clean_doi, _fold, _http_json, _paper, _src_key, author_match, inst_match, institution_info, name_variants,
+    ARXIV_URL, CROSSREF_URL, EBSCO_URL, HAL_URL, OPENALEX_URL, PAPER_HEADERS, SCOPUS_URL, SPRINGER_URL,
+    WOS_EXPANDED_URL, WOS_STARTER_URL, _clean_doi, _fold, _http_json, _paper, _src_key, author_match, name_variants,
 )
+from universites import institution_info, resolve_institution
 from recherche_semantique import boolean_query, concepts
 
 
@@ -28,19 +29,38 @@ def _oa_abstract(inv) -> str:
     return " ".join(pos[i] for i in sorted(pos))
 
 
+def _oa_authorships(auths: list) -> list[dict]:
+    """Pour chaque auteur : identifiants OpenAlex de ses établissements (et maisons mères) et texte brut de son affiliation."""
+    out = []
+    for a in auths or []:
+        ids = []
+        for i in a.get("institutions") or []:
+            for u in [i.get("id")] + list(i.get("lineage") or []):
+                u = str(u or "").rsplit("/", 1)[-1]
+                if u and u not in ids:
+                    ids.append(u)
+        out.append({"ids": ids, "raw": [str(r) for r in (a.get("raw_affiliation_strings") or []) if str(r).strip()]})
+    return out
+
+
 def _oa_work(w: dict, rank: int = 0) -> dict:
     loc = w.get("primary_location") or {}
     src = loc.get("source") or {}
     auths = w.get("authorships") or []
-    insts = []
+    insts, ids = [], []
     for a in auths:
         for i in a.get("institutions") or []:
             n = i.get("display_name")
             if n and n not in insts:
                 insts.append(n)
-    raw_aff = " ".join(" ".join(a.get("raw_affiliation_strings") or []) for a in auths)
+            for u in [i.get("id")] + list(i.get("lineage") or []):
+                u = str(u or "").rsplit("/", 1)[-1]
+                if u and u not in ids:
+                    ids.append(u)
+    raw_aff = [r for a in auths for r in (a.get("raw_affiliation_strings") or [])]   # texte écrit dans l'article lui-même
     return _paper(title=w.get("title") or w.get("display_name"), kind="Thèse" if w.get("type") == "dissertation" else "", affil_text=raw_aff,
-                  authors=[(a.get("author") or {}).get("display_name", "") for a in auths][:40],
+                  authors=[(a.get("author") or {}).get("display_name", "") for a in auths][:40], _inst_ids=ids, _oa_auth=_oa_authorships(auths),
+                  _oa_checked=True,
                   institutions=insts[:4], year=w.get("publication_year"), date=w.get("publication_date") or "",
                   venue=src.get("display_name") or "", citations=w.get("cited_by_count"), doi=_clean_doi(w.get("doi")),
                   url=loc.get("landing_page_url") or "", abstract=_oa_abstract(w.get("abstract_inverted_index")),
@@ -50,16 +70,15 @@ def _oa_work(w: dict, rank: int = 0) -> dict:
 
 def _oa_lookup(kind: str, name: str, n: int) -> str:
     """Identifiants OpenAlex de l'auteur ou de l'établissement demandé ; seuls ceux dont le NOM correspond sont gardés."""
-    query = institution_info(name)["server"] if kind == "institutions" else name
     results = []
-    for form in ([query] if kind == "institutions" else name_variants(name)):  # « El Firdoussi » puis « Elfirdoussi »
+    for form in name_variants(name):  # « El Firdoussi » puis « Elfirdoussi »
         r = _http_json(f"{OPENALEX_URL}/{kind}", {"search": form, "per-page": 25 if kind == "authors" else 10,
                                                     "select": "id,display_name,display_name_alternatives,display_name_acronyms"})
         results += r.json().get("results", [])
     ids = []
     for x in results:
         names = [x.get("display_name") or ""] + list(x.get("display_name_alternatives") or []) + list(x.get("display_name_acronyms") or [])
-        ok = any(author_match(name, nm) for nm in names) if kind == "authors" else any(inst_match(nm, query) or inst_match(nm, name) for nm in names)
+        ok = any(author_match(name, nm) for nm in names)
         if ok:
             ids.append(str(x.get("id", "")).rsplit("/", 1)[-1])
     return "|".join(list(dict.fromkeys(i for i in ids if i))[:n])
@@ -102,10 +121,10 @@ def _openalex_once(q: dict, semantic: bool) -> list[dict]:
             return []
         flt.append("authorships.author.id:" + ids)
     if q["institution"]:
-        ids = _oa_lookup("institutions", q["institution"], 3)
-        if not ids:
-            return []
-        flt.append("authorships.institutions.id:" + ids)
+        res = resolve_institution(q["institution"])
+        if not (res.get("ok") and res.get("id")):
+            return []   # nom inconnu ou non vérifié : aucun résultat plutôt que des articles d'un autre établissement
+        flt.append("authorships.institutions.lineage:" + res["id"])
     if flt:
         params["filter"] = ",".join(flt)
     if semantic:
@@ -114,43 +133,14 @@ def _openalex_once(q: dict, semantic: bool) -> list[dict]:
         params["sort"] = "cited_by_count:desc"
     elif q["sort"] == "recent":
         params["sort"] = "publication_date:desc"
-    data = _http_json(f"{OPENALEX_URL}/works", params).json()
+    try:
+        data = _http_json(f"{OPENALEX_URL}/works", params).json()
+    except requests.HTTPError:
+        if "lineage:" not in params.get("filter", ""):
+            raise
+        params["filter"] = params["filter"].replace("authorships.institutions.lineage:", "authorships.institutions.id:")
+        data = _http_json(f"{OPENALEX_URL}/works", params).json()
     return [_oa_work(w, i) for i, w in enumerate(data.get("results", []))]
-
-
-# ---- Semantic Scholar ----
-S2_FIELDS = "title,year,authors,venue,citationCount,externalIds,abstract,url,openAccessPdf,publicationDate"
-
-
-def _s2_item(p: dict, rank: int = 0) -> dict:
-    return _paper(title=p.get("title"), authors=[a.get("name", "") for a in (p.get("authors") or [])][:40], year=p.get("year"),
-                  date=p.get("publicationDate") or "", venue=p.get("venue") or "", citations=p.get("citationCount"),
-                  doi=_clean_doi((p.get("externalIds") or {}).get("DOI")), url=p.get("url") or "",
-                  abstract=p.get("abstract") or "", oa_url=(p.get("openAccessPdf") or {}).get("url") or "",
-                  source="Semantic Scholar", rank=rank)
-
-
-def _search_semantic(q: dict) -> list[dict]:
-    headers = {"x-api-key": _src_key("semantic")} if _src_key("semantic") else {}  # clé ajoutée dans « Connexions » (facultative)
-    if q["doi"] and not q["query"]:
-        r = _http_json(f"{S2_URL}/graph/v1/paper/DOI:{q['doi']}", {"fields": S2_FIELDS}, headers)
-        return [_s2_item(r.json())]
-    if q["author"]:  # travaux de L'AUTEUR : on cherche d'abord sa fiche, puis ses publications (pas une simple recherche du nom dans le texte)
-        r = _http_json(f"{S2_URL}/graph/v1/author/search", {"query": q["author"], "limit": 10, "fields": "name,paperCount"}, headers)
-        ids = [a["authorId"] for a in r.json().get("data", []) if a.get("authorId") and author_match(q["author"], a.get("name", ""))][:3]
-        items = []
-        for aid in ids:
-            data = _http_json(f"{S2_URL}/graph/v1/author/{aid}/papers", {"fields": S2_FIELDS, "limit": 100}, headers).json().get("data", [])
-            items += [_s2_item(p, len(items) + i) for i, p in enumerate(data)]
-        return items
-    if not q["query"]:
-        return []
-    params = {"query": q["query"], "limit": q["limit"], "fields": S2_FIELDS}
-    if q["year_from"] or q["year_to"]:
-        params["year"] = f"{q['year_from'] or ''}-{q['year_to'] or ''}"
-    if q["min_citations"]:
-        params["minCitationCount"] = q["min_citations"]
-    return [_s2_item(p, i) for i, p in enumerate(_http_json(f"{S2_URL}/graph/v1/paper/search", params, headers).json().get("data", []))]
 
 
 # ---- arXiv ----
@@ -239,7 +229,7 @@ def _search_hal(q: dict) -> list[dict]:
                    venue=one("journalTitle_s") or ("Thèse (HAL)" if d.get("docType_s") == "THESE" else "HAL"),
                    doi=_clean_doi(one("doiId_s")), url=d.get("uri_s") or "", abstract=one("abstract_s"),
                    oa_url=files[0] if files else "", source="HAL", rank=i, kind="Thèse" if d.get("docType_s") == "THESE" else "",
-                   affil_text=" ".join(d.get("structName_s") or []))
+                   affil_text=list(d.get("structName_s") or []))
         p["par_champs"] = bool(words) and whole
         out.append(p)
     return out
@@ -287,7 +277,7 @@ def _search_scopus(q: dict) -> list[dict]:
                           year=int(date[:4]) if date[:4].isdigit() else None, date=date, venue=e.get("prism:publicationName") or "",
                           citations=int(cites) if str(cites).isdigit() else None, doi=_clean_doi(e.get("prism:doi")),
                           abstract=e.get("dc:description") or "", source="Scopus",
-                          affil_text=" ".join(a.get("affilname", "") for a in e.get("affiliation", []) if isinstance(a, dict)), rank=i))
+                          affil_text=[a.get("affilname", "") for a in e.get("affiliation", []) if isinstance(a, dict)], rank=i))
     return out
 
 
@@ -342,7 +332,7 @@ def _wos_query(q: dict) -> str:
         parts.append('AU=("' + _wos_clean(q["author"]) + '")')
     if q["institution"]:
         info = institution_info(q["institution"])
-        names = [info["server"]] + (["Universite Mohammed VI Polytechnique", "UM6P"] if info["known"] else [])
+        names = info["names"][:4] + (["Universite Mohammed VI Polytechnique", "UM6P"] if info["known"] else [])
         parts.append("OG=(" + " OR ".join('"' + _wos_clean(v) + '"' for v in dict.fromkeys(names)) + ")")
     if q["doi"]:
         parts.append('DO=("' + q["doi"].replace('"', "") + '")')
@@ -425,7 +415,7 @@ def _wos_expanded(q: dict, query: str, key: str):
                           year=int(y) if str(y).isdigit() else None, date=str(pub.get("sortdate") or y or ""), venue=titles.get("source") or "",
                           citations=int(cites) if str(cites).isdigit() else None, doi=_clean_doi(doi), abstract=" ".join(abst),
                           url=("https://www.webofscience.com/wos/woscc/full-record/" + uid) if uid else "",
-                          source="Web of Science", rank=i, affil_text=" ".join(orgs), wos_uid=uid))
+                          source="Web of Science", rank=i, affil_text=orgs, wos_uid=uid))
     return out
 
 
@@ -524,7 +514,7 @@ def _ebsco_records(root: ET.Element) -> list[dict]:
                           year=int(y) if str(y).isdigit() else None, date=str(y or ""), venue=txt("jtl", "btl"),
                           doi=_clean_doi(doi), url=("https://doi.org/" + _clean_doi(doi)) if doi else plink,  # clic : l'article chez l'éditeur
                           abstract=re.sub(r"^Abstract:\s*", "", txt("ab")), source="EBSCO", rank=i,
-                          affil_text=" ".join(" ".join("".join(a.itertext()).split()) for t in ("affil", "aff", "affiliation") for a in rec.iter(t)),
+                          affil_text=[" ".join("".join(a.itertext()).split()) for t in ("affil", "aff", "affiliation") for a in rec.iter(t)],
                           kind="Thèse" if "dissert" in _fold(txt("doctype", "pubtype")) else ""))
     return out
 

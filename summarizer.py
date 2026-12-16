@@ -14,7 +14,7 @@ Le programme est découpé en un fichier par fonctionnalité (voir LISEZ-MOI.md)
     taches_fond.py         analyses en arrière-plan
     outils_recherche.py    clés des sites et outils communs de la recherche d'articles
     recherche_semantique.py  recherche par le sens : expressions gardées entières, classement par le sens
-    sources_articles.py    une fonction par base : OpenAlex, Semantic Scholar, arXiv, HAL, Scopus, Springer, Web of Science, EBSCO
+    sources_articles.py    une fonction par base : OpenAlex, arXiv, HAL, Scopus, Springer, Web of Science, EBSCO
     recherche_articles.py  recherche dans les sources cochées, fusion des doublons, tri
     indicateurs.py         h-index d'un chercheur
     veille.py              synthèse et suivi de sujets

@@ -1,17 +1,17 @@
-"""h-index d'un chercheur : nom vérifié mot par mot, chiffres pris dans OpenAlex et Semantic Scholar (jamais inventés par l'IA)."""
+"""h-index d'un chercheur : nom vérifié mot par mot, chiffres pris dans OpenAlex (jamais inventés par l'IA)."""
 
 import difflib
 import os
 import re
 
-from outils_recherche import NAME_PARTICLES, OPENALEX_URL, S2_URL, _fold, _http_json, _squeeze, name_variants
+from outils_recherche import NAME_PARTICLES, OPENALEX_URL, _fold, _http_json, _squeeze, name_variants
 
 
 # ---- serveur ----------------------------------------------------------------
 
 # --------------------------------------------------------------------------
 # h-index d'un chercheur : le nom est vérifié mot par mot, seul le h-index de la personne qui correspond exactement est donné.
-# Jamais de chiffre inventé par l'IA : tout vient d'OpenAlex et de Semantic Scholar.
+# Jamais de chiffre inventé par l'IA : tout vient d'OpenAlex.
 # --------------------------------------------------------------------------
 
 _IND_RE = re.compile(r"h[\s_-]?index|indice[\s-]+h\b|bibliom[eé]tri", re.I)
@@ -113,21 +113,6 @@ def _from_openalex(name: str, res: dict) -> list:
     return out
 
 
-def _from_s2(name: str, res: dict) -> list:
-    out = []
-    try:
-        headers = {"x-api-key": os.environ["S2_API_KEY"]} if os.getenv("S2_API_KEY") else {}
-        r = _http_json(f"{S2_URL}/graph/v1/author/search", {"query": name, "limit": 20,
-                       "fields": "name,hIndex,paperCount,affiliations,url"}, headers).json()
-        for a in r.get("data", []):
-            out.append({"name": a.get("name", ""), "alts": [], "institution": ", ".join((a.get("affiliations") or [])[:2]),
-                        "works": _num(a.get("paperCount")), "h_index": _num(a.get("hIndex")), "source": "Semantic Scholar",
-                        "url": str(a.get("url") or "")})
-    except Exception as e:
-        res["errors"]["Semantic Scholar"] = str(e)[:150] or e.__class__.__name__
-    return out
-
-
 def _classify(name: str, cands: list):
     exact, close = [], []
     for c in cands:
@@ -143,17 +128,13 @@ def _classify(name: str, cands: list):
 
 def author_indicators(name: str, hint: str = "") -> dict:
     """UN SEUL h-index : celui du profil dont le nom correspond exactement au nom écrit (le plus complet s'il y a des doublons).
-    OpenAlex d'abord ; Semantic Scholar seulement si OpenAlex ne trouve pas ce nom. Les noms proches sont proposés sans h-index."""
+    Chiffres d'OpenAlex. Les noms proches sont proposés sans h-index."""
     res = {"authors": [], "errors": {}, "notes": [], "close": [], "name": " ".join(str(name).split())}
     if len(_tokens(name)) < 2:
         res["notes"].append("Écrivez le prénom ET le nom : un seul mot ne permet pas d'identifier un chercheur.")
         return res
     cands = _from_openalex(name, res)
     exact, close = _classify(name, cands)
-    if not exact:
-        c2 = _from_s2(name, res)
-        e2, cl2 = _classify(name, c2)
-        exact, close = e2, close + cl2
     hint_f = _fold(hint)
     if hint_f:
         keep = [c for c in exact if any(w in _fold(c["institution"]) for w in hint_f.split() if len(w) > 3)]

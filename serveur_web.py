@@ -37,7 +37,7 @@ from theses_emines import (
 )
 from questions_auteurs import (
     _RESEARCH_RE, _author_query, _wants_thesis_check, author_lookup, author_lookup_result, format_thesis_reply, web_context,
-    invents_about, is_strong_person_question, looks_like_name, article_request, article_reply,
+    invents_about, is_strong_person_question, looks_like_name, article_redirect, wants_article_list,
 )
 from parametres import HERE
 
@@ -389,6 +389,8 @@ class _Handler(BaseHTTPRequestHandler):
                     item["err"] = True
                 if m.get("chat") is True:
                     item["chat"] = True  # réponse du chat (bouton « Relancer »)
+                if isinstance(m.get("sci"), dict):   # bouton « Ouvrir la Recherche scientifique » (champs pré-remplis)
+                    item["sci"] = {k: str(m["sci"].get(k, ""))[:150] for k in ("query", "institution", "year_from", "year_to")}
                 clean.append(item)
         email = self._user()
         with HISTORY_LOCK:
@@ -470,7 +472,7 @@ class _Handler(BaseHTTPRequestHandler):
                 veille_delete(email, str(data.get("id", "")))
                 return self._json(200, {"ok": True})
             if path == "/api/veille/check":
-                return self._json(200, veille_check(email, str(data.get("id", ""))))
+                return self._json(200, veille_check(email, str(data.get("id", "")), bool(data.get("again"))))
         except ValueError as e:
             return self._json(400, {"error": str(e)})
         except (Exception, SystemExit) as e:
@@ -521,12 +523,10 @@ class _Handler(BaseHTTPRequestHandler):
                 if _found or (is_strong_person_question(_last) and looks_like_name(_last, _nm)):
                     return self._json(200, {"reply": _rep})
                 _person_guard = (_nm, _rep)  # ce n'était peut-être pas un nom : réponse du modèle, mais surveillée
-            _ar = article_request(_last) if data.get("mode") != "idees" else None
-            if _ar:  # « articles de l'UM6P en 2021 » : la vraie recherche filtrée, pas une liste écrite par le modèle
-                try:
-                    return self._json(200, {"reply": article_reply(_ar)})
-                except (Exception, SystemExit) as e:
-                    return self._json(500, {"error": str(e) or e.__class__.__name__})
+            if data.get("mode") != "idees" and wants_article_list(_last):
+                # « donne-moi des articles sur… » : jamais de liste écrite par le modèle ; on oriente vers « Recherche scientifique »
+                _msg, _pre = article_redirect(_last)
+                return self._json(200, {"reply": _msg, "open_sci": _pre})
         if not _current_key():
             return self._json(400, {"error": "Le moteur d'IA (Llama 3.2 3B sur le PC) n'est pas prêt.", "needs_key": True})
         _guard = _person_guard
@@ -595,7 +595,7 @@ class _Handler(BaseHTTPRequestHandler):
         self._json(200, {"ok": True})
 
 
-VERSION = "version du 15 décembre 2026 (Y)"
+VERSION = "version du 16 décembre 2026 (Z2)"
 
 
 def _port_free(port: int) -> bool:

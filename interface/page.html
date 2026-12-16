@@ -101,6 +101,14 @@ table.th-tab td.act button.dng{background:#fff;color:#b3261e;border:1.5px solid 
 table.th-tab td.act button.dng:hover{background:#fdecea}
 table.th-tab td:first-child{max-width:340px}
 .err-txt{color:#b3261e;font-weight:600}
+.math-block{overflow-x:auto;overflow-y:hidden;padding:6px 2px;margin:4px 0 10px;text-align:center}
+.math-block math{font-size:1.18em}
+.md p math,.md li math,.md td math{font-size:1.12em}
+math mtable.tex-mx mtd{padding:0.2em 0.5em}
+math mtable.tex-cs mtd{padding:0.15em 0.4em 0.15em 0.1em}
+math mtable.tex-al mtd{padding:0.15em 0}
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",serif}
+math[display="block"]{display:block math}
 .ok-txt{color:#157347}
 .sortbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
 .sortbar .meta{flex:1;min-width:200px}
@@ -171,6 +179,7 @@ table.th-tab td:first-child{max-width:340px}
 .acts{display:flex;gap:8px;margin:0 0 16px 4px}
 .acts button{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:5px 11px;font-size:12.5px;color:#334155;cursor:pointer}
 .acts button:hover{border-color:#f25c05;color:#f25c05}
+.acts button.go-sci{background:#f25c05;border-color:#f25c05;color:#fff;font-weight:700}.acts button.go-sci:hover{background:#d94f00;color:#fff}
 #msgList{display:flex;flex-direction:column;padding-top:6px}
 /* zone de saisie */
 .composer{flex:none;padding-top:6px}
@@ -214,6 +223,7 @@ table.th-tab td:first-child{max-width:340px}
 .paper .abs{font-size:13px;color:#334155;line-height:1.5;margin-bottom:8px;cursor:pointer}
 .badge{display:inline-block;background:#fff3e8;color:#c2410c;border-radius:50px;padding:2px 9px;font-size:11.5px;font-weight:700;margin-right:6px}
 .badge.b{background:#e8f1fb;color:#092c52}
+.paper .proof{color:#166534;font-weight:600;margin-top:4px}
 .pbtn{display:flex;gap:6px;flex-wrap:wrap}
 .pbtn button,.pbtn a{border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;color:#334155;text-decoration:none}
 .pbtn button:hover,.pbtn a:hover{border-color:#f25c05;color:#f25c05}
@@ -390,7 +400,7 @@ table.th-tab td:first-child{max-width:340px}
       Nouveau chat
     </button>
     <nav class="nav-menu">
-      <button type="button" class="nav-item" id="sciNavBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Articles scientifiques</button>
+      <button type="button" class="nav-item" id="sciNavBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>Recherche scientifique</button>
       <button type="button" class="nav-item" id="libraryNavBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Bibliothèque</button>
     </nav>
     <div class="recent-section">
@@ -431,7 +441,7 @@ table.th-tab td:first-child{max-width:340px}
         <div class="action-cards">
           <button type="button" class="action-card" data-card="articles">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>
-            <span>Articles<br>scientifiques</span>
+            <span>Recherche<br>scientifique</span>
           </button>
           <button type="button" class="action-card" data-card="idees">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
@@ -488,12 +498,12 @@ table.th-tab td:first-child{max-width:340px}
       <div class="sci-grid">
         <label class="span4">Sujet<input id="fQ" placeholder="ex. flottation du phosphate, machine learning, supply chain..." autocomplete="off"></label>
         <label class="span2">Auteur<input id="fAuthor" placeholder="ex. Nom Prénom"></label>
-        <label class="span2">Université / institution<input id="fInst" placeholder="ex. Mohammed VI Polytechnic University"></label>
+        <label class="span2">Université / institution<input id="fInst" placeholder="nom complet, ex. UM6P, Université Cadi Ayyad, Université Hassan II de Casablanca"></label>
         <label>DOI<input id="fDoi" placeholder="10.xxxx/..."></label>
         <label>Année de<input id="fFrom" type="number" min="1900" max="2100" placeholder="ex. 2018"></label>
         <label>Année à<input id="fTo" type="number" min="1900" max="2100" placeholder="ex. 2024"></label>
       </div>
-      <div class="srcs"><span>Sources :</span><label><input type="checkbox" class="fsrc" value="openalex">OpenAlex</label><label><input type="checkbox" class="fsrc" value="semantic">Semantic Scholar</label><label><input type="checkbox" class="fsrc" value="arxiv">arXiv</label><label><input type="checkbox" class="fsrc" value="hal">HAL (thèses)</label><label><input type="checkbox" class="fsrc" value="scopus" id="srcScopus">ScienceDirect / Scopus <small id="kScopusTag">(clé requise)</small></label><label><input type="checkbox" class="fsrc" value="springer" id="srcSpringer">Springer <small id="kSpringerTag">(clé requise)</small></label><label><input type="checkbox" class="fsrc" value="wos" id="srcWos">Web of Science <small id="kWosTag">(clé enregistrée)</small></label><label><input type="checkbox" class="fsrc" value="ebsco" id="srcEbsco">EBSCO <small id="kEbscoTag">(identifiants enregistrés)</small></label></div>
+      <div class="srcs"><span>Sources :</span><label><input type="checkbox" class="fsrc" value="openalex">OpenAlex</label><label><input type="checkbox" class="fsrc" value="arxiv">arXiv</label><label><input type="checkbox" class="fsrc" value="hal">HAL (thèses)</label><label><input type="checkbox" class="fsrc" value="scopus" id="srcScopus">ScienceDirect / Scopus <small id="kScopusTag">(clé requise)</small></label><label><input type="checkbox" class="fsrc" value="springer" id="srcSpringer">Springer <small id="kSpringerTag">(clé requise)</small></label><label><input type="checkbox" class="fsrc" value="wos" id="srcWos">Web of Science <small id="kWosTag">(clé enregistrée)</small></label><label><input type="checkbox" class="fsrc" value="ebsco" id="srcEbsco">EBSCO <small id="kEbscoTag">(identifiants enregistrés)</small></label></div>
       <div class="sci-act"><button class="btn-o" id="fGo">Rechercher</button><button class="btn-l" id="fSyn">Synthèse par l'IA</button><button class="btn-l" id="fWatch">Suivre ce sujet</button></div>
       <div id="artOut"></div>
     </div>
@@ -548,7 +558,7 @@ table.th-tab td:first-child{max-width:340px}
     <div class="small">Llama 3.2 3B tourne sur votre PC (léger : environ 2 Go) : gratuit, sans clé et sans internet.</div>
     <div id="engMsg" class="small"></div>
     <h3 style="margin:18px 0 6px;font-size:15px">Bases scientifiques</h3>
-    <div class="small" id="kIntro">Web of Science et EBSCO sont connectés avec les accès du projet. OpenAlex, Semantic Scholar, arXiv et HAL ne demandent rien.</div>
+    <div class="small" id="kIntro">Web of Science et EBSCO sont connectés avec les accès du projet. OpenAlex, arXiv et HAL ne demandent rien.</div>
         <div class="sci-box" style="white-space:normal;margin-top:8px">ScienceDirect et Springer demandent une clé gratuite, à créer une seule fois avec l'adresse e-mail UM6P : <b>Elsevier</b> (ScienceDirect/Scopus) sur dev.elsevier.com, <b>Springer Nature</b> sur dev.springernature.com. Collez ensuite chaque clé ci-dessous. Sans accès institutionnel UM6P, on obtient les titres et les résumés, pas les textes complets.</div>
         <div class="sci-grid"><label class="span3">Clé Elsevier (ScienceDirect / Scopus)<input id="kScopus" type="password" autocomplete="off" placeholder="collez la clé ici"></label><label><span>&nbsp;</span><button class="btn-l" id="kScopusSave">Enregistrer</button></label>
         <label class="span3">Clé Springer Nature<input id="kSpringer" type="password" autocomplete="off" placeholder="collez la clé ici"></label><label><span>&nbsp;</span><button class="btn-l" id="kSpringerSave">Enregistrer</button></label>
@@ -559,7 +569,7 @@ table.th-tab td:first-child{max-width:340px}
         <div id="kMain"></div>
         <h3 style="margin:20px 0 6px;font-size:15px">Ajouter une autre clé</h3>
         <div class="sci-grid">
-          <label>Site<select id="kOtherSite"><option value="semantic">Semantic Scholar</option><option value="openalex">OpenAlex</option><option value="autre">Autre site…</option></select></label>
+          <label>Site<select id="kOtherSite"><option value="openalex">OpenAlex</option><option value="autre">Autre site…</option></select></label>
           <label id="kOtherNameL" class="hidden">Nom du site<input id="kOtherName" type="text" autocomplete="off" placeholder="ex. IEEE Xplore"></label>
           <label class="span2">Clé<input id="kOtherKey" type="password" autocomplete="off" placeholder="collez la clé ici"></label>
           <label><span>&nbsp;</span><button class="btn-l" id="kOtherSave">Ajouter</button></label>
@@ -816,11 +826,161 @@ function downloadText(name, text) { const l = document.createElement("a"); l.hre
 $("viewDl").addEventListener("click", () => viewing && downloadText(viewing.name, viewing.content));
 $("viewCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(viewing.content); toast("Copié dans le presse-papiers."); } catch (e) { toast("Sélectionnez le texte puis Ctrl+C."); } });
 
+/* ================= formules : LaTeX -> notation mathématique (MathML, affiché par le navigateur, sans internet) ================= */
+const MML = "http://www.w3.org/1998/Math/MathML";
+function mEl(tag, kids, attrs) { const e = document.createElementNS(MML, tag); (kids || []).forEach(k => k && e.append(k)); if (attrs) Object.entries(attrs).forEach(([a, v]) => e.setAttribute(a, v)); return e; }
+function mTok(tag, text, attrs) { const e = mEl(tag, [], attrs); e.textContent = text; return e; }
+const TEX_SYM = {alpha:"α", beta:"β", gamma:"γ", delta:"δ", epsilon:"ϵ", varepsilon:"ε", zeta:"ζ", eta:"η", theta:"θ", vartheta:"ϑ", iota:"ι", kappa:"κ",
+  lambda:"λ", mu:"μ", nu:"ν", xi:"ξ", pi:"π", varpi:"ϖ", rho:"ρ", varrho:"ϱ", sigma:"σ", varsigma:"ς", tau:"τ", upsilon:"υ", phi:"ϕ", varphi:"φ",
+  chi:"χ", psi:"ψ", omega:"ω", Gamma:"Γ", Delta:"Δ", Theta:"Θ", Lambda:"Λ", Xi:"Ξ", Pi:"Π", Sigma:"Σ", Upsilon:"Υ", Phi:"Φ", Psi:"Ψ", Omega:"Ω",
+  N:"ℕ", Z:"ℤ", Q:"ℚ", R:"ℝ", C:"ℂ", infty:"∞", partial:"∂", nabla:"∇", ell:"ℓ", hbar:"ℏ", emptyset:"∅", varnothing:"∅", forall:"∀", exists:"∃", Re:"ℜ", Im:"ℑ", aleph:"ℵ", imath:"ı", jmath:"ȷ"};
+const TEX_OP = {cdot:"⋅", times:"×", div:"÷", pm:"±", mp:"∓", leq:"≤", le:"≤", geq:"≥", ge:"≥", leqslant:"⩽", geqslant:"⩾", neq:"≠", ne:"≠", approx:"≈",
+  equiv:"≡", sim:"∼", simeq:"≃", cong:"≅", propto:"∝", to:"→", rightarrow:"→", leftarrow:"←", Rightarrow:"⇒", Leftarrow:"⇐", Leftrightarrow:"⇔",
+  leftrightarrow:"↔", implies:"⟹", iff:"⟺", mapsto:"↦", longrightarrow:"⟶", longmapsto:"⟼", uparrow:"↑", downarrow:"↓", in:"∈", notin:"∉", ni:"∋",
+  subset:"⊂", subseteq:"⊆", supset:"⊃", supseteq:"⊇", cup:"∪", cap:"∩", setminus:"∖", wedge:"∧", land:"∧", vee:"∨", lor:"∨", neg:"¬", lnot:"¬",
+  circ:"∘", ast:"∗", star:"⋆", bullet:"∙", oplus:"⊕", otimes:"⊗", perp:"⊥", parallel:"∥", mid:"∣", ll:"≪", gg:"≫", ldots:"…", cdots:"⋯", dots:"…",
+  vdots:"⋮", ddots:"⋱", colon:":", vert:"|", Vert:"‖", lvert:"|", rvert:"|", lVert:"‖", rVert:"‖", langle:"⟨", rangle:"⟩", lfloor:"⌊", rfloor:"⌋",
+  lceil:"⌈", rceil:"⌉", angle:"∠", degree:"°", prime:"′", backslash:"∖", lbrace:"{", rbrace:"}", lbrack:"[", rbrack:"]"};
+const TEX_BIG = {int:"∫", iint:"∬", iiint:"∭", oint:"∮", sum:"∑", prod:"∏", coprod:"∐", bigcup:"⋃", bigcap:"⋂", bigoplus:"⨁", bigotimes:"⨂"};
+const TEX_FN = new Set(["sin","cos","tan","cot","sec","csc","arcsin","arccos","arctan","sinh","cosh","tanh","coth","ln","log","lg","exp","det","dim",
+  "ker","deg","arg","gcd","hom","Pr","max","min","sup","inf","lim","liminf","limsup","mod","sgn","tr","rang","card","pgcd","ppcm","Var","Cov","ch","sh","th"]);
+const TEX_LIMITS = new Set(["sum","prod","coprod","bigcup","bigcap","bigoplus","bigotimes","lim","max","min","sup","inf","liminf","limsup"]);
+const TEX_SPACE = {",":"0.1667em", ":":"0.2222em", ">":"0.2222em", ";":"0.2778em", " ":"0.25em", quad:"1em", qquad:"2em", enspace:"0.5em", thinspace:"0.1667em", medspace:"0.2222em", thickspace:"0.2778em"};
+const TEX_ACCENT = {bar:"¯", overline:"¯", hat:"^", widehat:"^", tilde:"~", widetilde:"~", vec:"→", overrightarrow:"→", dot:"˙", ddot:"¨", check:"ˇ", breve:"˘"};
+function texFont(kind, text) {   // ℝ, 𝒜, gras… : lettres Unicode (le navigateur n'applique pas mathvariant)
+  const base = {bb: [0x1D538, 0x1D552, 0x1D7D8], cal: [0x1D49C, 0x1D4B6, null], frak: [0x1D504, 0x1D51E, null], bf: [0x1D400, 0x1D41A, 0x1D7CE]}[kind];
+  const ex = {bb: {C:"ℂ", H:"ℍ", N:"ℕ", P:"ℙ", Q:"ℚ", R:"ℝ", Z:"ℤ"}, cal: {B:"ℬ", E:"ℰ", F:"ℱ", H:"ℋ", I:"ℐ", L:"ℒ", M:"ℳ", R:"ℛ", e:"ℯ", g:"ℊ", o:"ℴ"}, frak: {C:"ℭ", H:"ℌ", I:"ℑ", R:"ℜ", Z:"ℨ"}, bf: {}}[kind];
+  if (!base) return text;
+  return [...text].map(ch => { if (ex[ch]) return ex[ch]; const c = ch.charCodeAt(0);
+    if (c >= 65 && c <= 90) return String.fromCodePoint(base[0] + c - 65); if (c >= 97 && c <= 122) return String.fromCodePoint(base[1] + c - 97);
+    if (c >= 48 && c <= 57 && base[2]) return String.fromCodePoint(base[2] + c - 48); return ch; }).join("");
+}
+function texTokens(src) {
+  const t = [], re = /\\([A-Za-z]+|.)|([0-9]+(?:\.[0-9]+)?)|(\s+)|([\s\S])/g; let m;
+  while ((m = re.exec(src))) { if (m[1] !== undefined) t.push({c: m[1]}); else if (m[2] !== undefined) t.push({n: m[2]}); else if (m[3] !== undefined) t.push({s: 1}); else t.push({ch: m[4]}); }
+  return t;
+}
+function tex2mml(src, display) {
+  const T = texTokens(String(src)); let i = 0;
+  const peek = () => { while (i < T.length && T[i].s) i++; return T[i]; };
+  const next = () => { const x = peek(); i++; return x; };
+  const isCh = (x, c) => x && x.ch === c, isC = (x, c) => x && x.c === c;
+  function rawGroup() {   // contenu brut de {...} (pour \text{...})
+    while (i < T.length && T[i].s) i++;
+    if (!isCh(T[i], "{")) { const x = T[i++]; return x ? (x.ch || x.n || x.c || " ") : ""; }
+    i++; let depth = 1, out = "";
+    while (i < T.length) { const x = T[i++]; if (x.ch === "{") depth++; if (x.ch === "}" && --depth === 0) break; out += x.s ? " " : x.ch !== undefined ? x.ch : x.n !== undefined ? x.n : (x.c.length === 1 ? x.c : "\\" + x.c + " "); }
+    return out;
+  }
+  function delim() { const x = next(); if (!x) return ""; if (x.ch) return x.ch === "." ? "" : x.ch; if (x.c === "{" || x.c === "}") return x.c; if (x.c === "|") return "‖"; return TEX_OP[x.c] || ""; }
+  function row(kids) { return kids.length === 1 ? kids[0] : mEl("mrow", kids); }
+  function arg() {   // argument d'une commande : {groupe} ou un seul élément
+    const x = peek();
+    if (isCh(x, "{")) { next(); return row(seq(["}"])); }
+    if (x && x.n !== undefined && x.n.length > 1 && !x.n.includes(".")) { T[i] = {n: x.n.slice(1)}; return mTok("mn", x.n[0]); }
+    return atom() || mEl("mrow");
+  }
+  function env(name) {
+    const rows = [[[]]]; let r = 0;
+    if (name === "array" || name === "tabular") rawGroup();
+    while (i < T.length) {
+      const x = peek(); if (!x) break;
+      if (isC(x, "end")) { next(); rawGroup(); break; }
+      if (isCh(x, "&")) { next(); rows[r].push([]); continue; }
+      if (isC(x, "\\")) { next(); rows.push([[]]); r++; continue; }
+      const a = scripts(); if (a) rows[r][rows[r].length - 1].push(a);
+    }
+    const kind = /align|split|eqnarray|gather/.test(name) ? "al" : name === "cases" ? "cs" : "mx";
+    const tbl = mEl("mtable", rows.filter(rw => rw.some(c => c.length)).map(rw => mEl("mtr", rw.map(c => mEl("mtd", [row(c)], kind === "mx" ? null : {displaystyle: "true"})))),
+      {class: "tex-" + kind, columnalign: kind === "al" ? "right left" : kind === "cs" ? "left left" : "center"});
+    const wrap = {pmatrix: ["(", ")"], bmatrix: ["[", "]"], Bmatrix: ["{", "}"], vmatrix: ["|", "|"], Vmatrix: ["‖", "‖"], cases: ["{", ""]}[name];
+    return wrap ? mEl("mrow", [wrap[0] ? mTok("mo", wrap[0], {stretchy: "true"}) : null, tbl, wrap[1] ? mTok("mo", wrap[1], {stretchy: "true"}) : null]) : tbl;
+  }
+  function atom() {
+    const x = next(); if (!x) return null;
+    if (x.n !== undefined) return mTok("mn", x.n);
+    if (x.ch !== undefined) {
+      const c = x.ch;
+      if (c === "{") return row(seq(["}"]));
+      if (/[A-Za-z]/.test(c)) return mTok("mi", c);
+      if (c === "'") return mTok("mo", "′");
+      if (c === "-") return mTok("mo", "−");
+      if (c === "*") return mTok("mo", "∗");
+      if (c === "~") return mEl("mspace", [], {width: "0.25em"});
+      if (/[α-ωΑ-Ω∞∂∇ℝℕℤℚℂ]/.test(c)) return mTok("mi", c);
+      if (/[0-9]/.test(c)) return mTok("mn", c);
+      return mTok("mo", c, /[()[\]|]/.test(c) ? {stretchy: "false"} : null);
+    }
+    const c = x.c;
+    if (c === "frac" || c === "dfrac" || c === "tfrac" || c === "cfrac") return mEl("mfrac", [arg(), arg()], c === "dfrac" || c === "cfrac" ? {displaystyle: "true"} : c === "tfrac" ? {displaystyle: "false"} : null);
+    if (c === "binom" || c === "dbinom" || c === "tbinom") return mEl("mrow", [mTok("mo", "("), mEl("mfrac", [arg(), arg()], {linethickness: "0"}), mTok("mo", ")")]);
+    if (c === "sqrt") { if (isCh(peek(), "[")) { next(); const n = row(seq(["]"])); return mEl("mroot", [arg(), n]); } return mEl("msqrt", [arg()]); }
+    if (c === "left") { const l = delim(); const inner = seq([], true); const r = delim();
+      return mEl("mrow", [l ? mTok("mo", l, {stretchy: "true"}) : null, row(inner), r ? mTok("mo", r, {stretchy: "true"}) : null]); }
+    if (/^(big|Big|bigg|Bigg)(l|r|m)?$/.test(c)) { const d = delim(); return d ? mTok("mo", d, {stretchy: "false", minsize: "1.6em"}) : null; }
+    if (c === "text" || c === "textrm" || c === "mbox" || c === "textit" || c === "textbf" || c === "hbox") return mTok("mtext", rawGroup().replace(/^ /, " ").replace(/ $/, " "));
+    if (c === "mathrm" || c === "operatorname" || c === "rm" || c === "mathop") { const tx = rawGroup().replace(/\s+/g, ""); return mTok("mi", tx, tx.length === 1 ? {mathvariant: "normal"} : null); }
+    if (c === "mathbb" || c === "Bbb") return mTok("mi", texFont("bb", rawGroup()));
+    if (c === "mathcal" || c === "mathscr") return mTok("mi", texFont("cal", rawGroup()));
+    if (c === "mathfrak") return mTok("mi", texFont("frak", rawGroup()));
+    if (c === "mathbf" || c === "boldsymbol" || c === "bm") { const a = arg(); a.setAttribute && a.setAttribute("style", "font-weight:bold"); return a; }
+    if (c === "mathit" || c === "mathsf" || c === "mathtt" || c === "displaystyle" || c === "textstyle" || c === "scriptstyle" || c === "limits" || c === "nolimits" || c === "!" || c === "nonumber" || c === "notag") return c.startsWith("math") ? arg() : null;
+    if (TEX_ACCENT[c]) return mEl("mover", [arg(), mTok("mo", TEX_ACCENT[c], {stretchy: "true"})], {accent: "true"});
+    if (c === "underline") return mEl("munder", [arg(), mTok("mo", "_", {stretchy: "true"})]);
+    if (c === "overset" || c === "stackrel" || c === "underset") {   // symbole avec une précision au-dessus / au-dessous (n → +∞ sous ∼)
+      const extra = arg(), base = arg(); if (base.tagName === "mo") base.setAttribute("movablelimits", "false");
+      return mEl("mrow", [mEl("mspace", [], {width: "0.3em"}), mEl(c === "underset" ? "munder" : "mover", [base, extra]), mEl("mspace", [], {width: "0.3em"})]);
+    }
+    if (c === "begin") return env(rawGroup().replace("*", ""));
+    if (c === "end") { rawGroup(); return null; }
+    if (c === "\\") return mEl("mspace", [], {linebreak: "newline"});
+    if (TEX_SPACE[c]) return mEl("mspace", [], {width: TEX_SPACE[c]});
+    if (TEX_BIG[c]) { const o = mTok("mo", TEX_BIG[c], {largeop: "true", movablelimits: TEX_LIMITS.has(c) ? "true" : "false"}); o.texLimits = TEX_LIMITS.has(c); return o; }
+    if (TEX_FN.has(c)) { const o = mTok("mi", c); o.texLimits = TEX_LIMITS.has(c); return o; }
+    if (TEX_SYM[c]) return mTok("mi", TEX_SYM[c]);
+    if (TEX_OP[c]) return mTok("mo", TEX_OP[c]);
+    if (c === "{" || c === "}" || c === "|" || c === "%" || c === "&" || c === "#" || c === "_" || c === "$") return mTok("mo", c === "|" ? "‖" : c);
+    return mTok("mi", c, {mathvariant: "normal"});
+  }
+  function scripts() {
+    let base = atom();
+    while (true) {
+      const x = peek();
+      if (x && (isCh(x, "^") || isCh(x, "_"))) {
+        let sub = null, sup = null;
+        while (peek() && (isCh(peek(), "^") || isCh(peek(), "_"))) { const k = next().ch; const a = arg(); if (k === "^") sup = a; else sub = a; }
+        const b = base || mEl("mrow"), lim = display && b.texLimits;
+        base = sub && sup ? mEl(lim ? "munderover" : "msubsup", [b, sub, sup]) : sub ? mEl(lim ? "munder" : "msub", [b, sub]) : mEl(lim ? "mover" : "msup", [b, sup]);
+      } else if (x && isCh(x, "'")) { next(); base = mEl("msup", [base || mEl("mrow"), mTok("mo", "′")]); }
+      else return base;
+    }
+  }
+  function seq(stops, toRight) {
+    const kids = [];
+    while (i < T.length) {
+      const x = peek(); if (!x) break;
+      if (x.ch && stops.includes(x.ch)) { next(); break; }
+      if (toRight && isC(x, "right")) { next(); break; }
+      if (!toRight && isC(x, "right")) { next(); delim(); continue; }
+      const a = scripts(); if (a) kids.push(a);
+    }
+    return kids;
+  }
+  let kids;
+  try { kids = seq([]); } catch (e) { kids = [mTok("mtext", String(src))]; }
+  const m = mEl("math", [row(kids)], display ? {display: "block"} : null);
+  m.setAttribute("aria-label", String(src)); m.setAttribute("title", "Formule (texte : " + String(src).slice(0, 200) + ")");
+  return m;
+}
+function mathBlock(tex) { const d = mk("div", "math-block"); d.append(tex2mml(tex.trim(), true)); return d; }
 /* ================= affichage de la conversation ================= */
 function inlineMd(el, text) {
-  String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/).forEach(p => {
+  String(text).split(/(\$\$[^$]+\$\$|\$[^$\n]+\$|\\\(.+?\\\)|\*\*[^*]+\*\*|`[^`]+`)/).forEach(p => {
     if (!p) return;
-    if (p.startsWith("**") && p.endsWith("**") && p.length > 4) el.append(mk("b", "", p.slice(2, -2)));
+    if (p.startsWith("$$") && p.endsWith("$$") && p.length > 4) { el.append(tex2mml(p.slice(2, -2), false)); return; }
+    if (p.startsWith("$") && p.endsWith("$") && p.length > 2 && /[\\^_=a-zA-Z0-9]/.test(p)) { el.append(tex2mml(p.slice(1, -1), false)); return; }
+    if (p.startsWith("\\(") && p.endsWith("\\)")) { el.append(tex2mml(p.slice(2, -2), false)); return; }
+    if (p.startsWith("**") && p.endsWith("**") && p.length > 4) { const b = mk("b"); inlineMd(b, p.slice(2, -2)); el.append(b); return; }
     else if (p.startsWith("`") && p.endsWith("`") && p.length > 2) el.append(mk("code", "", p.slice(1, -1)));
     else el.append(document.createTextNode(p));
   });
@@ -842,6 +1002,13 @@ function renderMd(text) {
     if (isRow(l) && i + 1 < L.length && /^\s*\|[\s:|-]+\|\s*$/.test(L[i + 1])) {
       const rows = []; while (i < L.length && isRow(L[i])) rows.push(L[i++]); root.append(mdTable(rows)); continue;
     }
+    if (t.startsWith("$$") || t.startsWith("\\[")) {   // formule mise en valeur (sur une ou plusieurs lignes)
+      const close = t.startsWith("$$") ? "$$" : "\\]"; let body = t.slice(2), j = i;
+      while (!(body.trimEnd().endsWith(close) && (j > i || body.trim().length >= close.length)) && j + 1 < L.length) { j++; body += "\n" + L[j]; }
+      body = body.trimEnd(); if (body.endsWith(close)) body = body.slice(0, -close.length);
+      root.append(mathBlock(body)); i = j + 1; continue;
+    }
+    if (/^\$[^$]+\$[.,;:]?$/.test(t)) { root.append(mathBlock(t.replace(/[.,;:]$/, "").slice(1, -1))); i++; continue; }
     let m;
     if ((m = t.match(/^(#{1,4})\s+(.*)$/))) { const h = mk(m[1].length === 1 ? "h3" : "h4"); inlineMd(h, m[2]); root.append(h); i++; continue; }
     if (/^-{3,}$/.test(t)) { root.append(mk("hr")); i++; continue; }
@@ -851,7 +1018,7 @@ function renderMd(text) {
       const ul = mk("ul"); while (i < L.length && /^\s*[-*•]\s+/.test(L[i])) { const li = mk("li"); inlineMd(li, L[i].replace(/^\s*[-*•]\s+/, "")); ul.append(li); i++; } root.append(ul); continue;
     }
     const p = mk("p"); let first = true;
-    while (i < L.length && L[i].trim() && !isRow(L[i]) && !/^\s*[-*•]\s+/.test(L[i]) && !/^#{1,4}\s/.test(L[i].trim()) && !/^-{3,}$/.test(L[i].trim())) {
+    while (i < L.length && L[i].trim() && !isRow(L[i]) && !/^\s*[-*•]\s+/.test(L[i]) && !/^#{1,4}\s/.test(L[i].trim()) && !/^-{3,}$/.test(L[i].trim()) && !/^(\$\$|\\\[)/.test(L[i].trim())) {
       if (!first) p.append(document.createElement("br")); inlineMd(p, L[i].trim()); first = false; i++;
       if (MD_HEADS.test(L[i] ? L[i].trim().replace(/\*\*/g, "") : "x")) break;
     }
@@ -876,7 +1043,13 @@ function addActions(m) {
   c.addEventListener("click", async () => { try { await navigator.clipboard.writeText(m.content); c.textContent = "Copié !"; } catch (e) { c.textContent = "Sélectionnez le texte"; } setTimeout(() => c.textContent = "Copier", 2200); });
   a.append(c);
   if (m.filename) { const d = document.createElement("button"); d.textContent = "Télécharger (.txt)"; d.addEventListener("click", () => downloadText(m.filename, m.content)); a.append(d); }
-  if (m.chat && conv.messages[conv.messages.length - 1] === m && !busy()) {
+  if (m.sci) {   // demande d'articles dans le chat : ouvrir « Recherche scientifique » avec le sujet déjà écrit
+    const o = document.createElement("button"); o.textContent = "Ouvrir la Recherche scientifique"; o.className = "go-sci";
+    o.addEventListener("click", () => { openSci("art"); $("fQ").value = m.sci.query || ""; $("fInst").value = m.sci.institution || "";
+      $("fFrom").value = m.sci.year_from || ""; $("fTo").value = m.sci.year_to || ""; $("fQ").focus(); });
+    a.append(o);
+  }
+  if (m.chat && !m.sci && conv.messages[conv.messages.length - 1] === m && !busy()) {
     const r = document.createElement("button"); r.textContent = "Relancer (nouvelle réponse)"; r.title = "Redemander la même question sans le contexte précédent, pour obtenir une réponse propre";
     r.addEventListener("click", retryLast); a.append(r);
   }
@@ -1010,7 +1183,8 @@ function paperCard(p, ctx) {
   if (p.affil) meta.append(mk("span", "badge", p.affil === "EMINES" ? "EMINES" : "UM6P"));
   meta.append(mk("span", "badge b", p.source));
   meta.append(document.createTextNode([p.year, (p.authors || []).slice(0, 4).join(", ") + ((p.authors || []).length > 4 ? " et al." : ""), p.venue].filter(Boolean).join(" · ")));
-  if ((p.institutions || []).length) meta.append(mk("div", "", "Institutions : " + p.institutions.slice(0, 3).join(" ; ")));
+  if (p.inst_proof) meta.append(mk("div", "proof", "✔ Affiliation vérifiée : " + p.inst_proof));
+  else if ((p.institutions || []).length) meta.append(mk("div", "", "Institutions : " + p.institutions.slice(0, 3).join(" ; ")));
   c.append(meta);
   if (p.abstract) {
     const short = p.abstract.length > 340 ? p.abstract.slice(0, 340) + "… (cliquer pour lire la suite)" : p.abstract;
@@ -1077,7 +1251,7 @@ async function searchArt() {
   out.innerHTML = ""; out.append(mk("div", "empty", "Recherche en cours dans " + q.sources.length + " source(s)" + (q.institution ? " — chaque article est vérifié : son affiliation doit correspondre à « " + q.institution + " »" : "") + "…"));
   $("fGo").disabled = true;
   const d = await post("/api/papers/search", q); $("fGo").disabled = false;
-  if (d.error) { out.innerHTML = ""; out.append(mk("div", "sci-note", d.error)); return; }
+  if (d.error) { out.innerHTML = ""; out.append(mk("div", "sci-note err-txt", d.error)); lastPapers = []; return; }   // ex. nom d'université incorrect : en rouge, aucun résultat
   lastPapers = d.papers || []; lastTopic = q.query || q.author || q.institution || q.doi; renderSortable(out, d);
 }
 $("fGo").addEventListener("click", searchArt);
@@ -1160,7 +1334,7 @@ function hitsView(hits) {
   return f;
 }
 const KEY_NAMES = {scopus: "Elsevier (ScienceDirect / Scopus)", springer: "Springer Nature", wos: "Web of Science", ebsco: "EBSCO",
-                   semantic: "Semantic Scholar", openalex: "OpenAlex"};
+                   openalex: "OpenAlex"};
 function keyRow(title, detail, btnText, btnClass, onClick) {
   const r = mk("div", "row"), nm = mk("div", "nm"); nm.append(mk("b", "", title), mk("small", "", detail)); r.append(nm);
   const b = mk("button", btnClass, btnText); b.addEventListener("click", onClick); r.append(b); return r;
@@ -1198,7 +1372,7 @@ async function loadSources() {
   });
   const linked = ["wos", "ebsco"].filter(k => d[k]).map(k => KEY_NAMES[k]);
   $("kIntro").textContent = (linked.length ? linked.join(" et ") + (linked.length > 1 ? " sont connectés" : " est connecté") + ". " : "")
-    + "OpenAlex, Semantic Scholar, arXiv et HAL ne demandent rien.";
+    + "OpenAlex, arXiv et HAL ne demandent rien.";
   $("kStatus").textContent = "Elsevier : " + (d.scopus ? "clé enregistrée (" + d.scopus + ")" : "pas de clé") + " · Springer : " + (d.springer ? "clé enregistrée (" + d.springer + ")" : "pas de clé") + " · Web of Science : " + (d.wos ? "clé enregistrée (" + d.wos + ")" : (retired.has("wos") ? "retirée" : "pas de clé")) + " · EBSCO : " + (d.ebsco ? "profil " + d.ebsco : (retired.has("ebsco") ? "retiré" : "pas d'identifiants"));
 }
 async function saveKey(name, inputId) {
@@ -1281,8 +1455,17 @@ async function loadVeille() {
       if (x.first && (x.papers || []).length) out.prepend(mk("div", "sci-note", "Première vérification : voici les articles les plus récents. La prochaine fois, seuls les nouveaux apparaîtront."));
       loadVeille();
     });
+    const again = mk("button", "", "Revoir à nouveau"); again.title = "Réafficher les articles récents de ce sujet, même ceux déjà vus";
+    again.addEventListener("click", async () => {
+      const out = $("veiOut"); out.innerHTML = ""; out.append(mk("div", "empty", "Recherche des articles récents…"));
+      const x = await post("/api/veille/check", {id: t.id, again: true});
+      if (x.error) { out.innerHTML = ""; out.append(mk("div", "sci-note err-txt", x.error)); return; }
+      renderPapers(out, x, "Aucun article récent trouvé pour ce sujet.");
+      if ((x.papers || []).length) out.prepend(mk("div", "sci-note", "Articles récents de « " + t.name + " » (déjà vus compris)."));
+      loadVeille();
+    });
     const del = mk("button", "dng", "Ne plus suivre"); del.addEventListener("click", async () => { await post("/api/veille/delete", {id: t.id}); loadVeille(); });
-    r.append(b, del); box.append(r);
+    r.append(b, again, del); box.append(r);
   });
 }
 
@@ -1381,7 +1564,7 @@ async function autoAttach(text) {  // « résume article_supply_chain » : retro
 function snapshot(c) { return {id: c.id, title: c.title, mode: c.mode || null, ctx: c.ctxFrom || 0, messages: JSON.parse(JSON.stringify(c.messages))}; }
 const NEW_TITLE = "Nouvelle discussion";
 const T_KINDS = [[/compar/, "Comparaison de thèses"], [/revue de litt|[ée]tat de l.art/, "Revue de littérature"], [/revue/, "Revue scientifique"], [/r[ée]sum/, "Résumé"],
-  [/h[\s-]?index|facteur d.impact|impact factor|quartile|sjr/, "Indicateurs bibliométriques"], [/article|publication/, "Articles scientifiques"]];
+  [/h[\s-]?index|facteur d.impact|impact factor|quartile|sjr/, "Indicateurs bibliométriques"], [/article|publication/, "Recherche scientifique"]];
 const T_STOP = new Set("le la les un une des de du et ou au aux en dans sur pour par avec sans ce cet cette ces mon ma mes son sa ses notre votre leur je tu il elle on nous vous me moi qui que quoi est sont fait fais faire donne donner peux peut stp svp merci bonjour quel quelle quels quelles comment pourquoi combien pas plus tres tout tous document documents pdf fichier these theses revue resume article articles comparer compare explique cherche trouve montre parle deux h-index".split(" "));
 function provTitle(c) {
   const u = c.messages.find(m => m.role === "user"); if (!u) return NEW_TITLE;
@@ -1462,7 +1645,7 @@ async function chatQA(text) {
   try { d = await post("/api/chat", {messages: c.messages.slice(from).filter(m => !m.err).map(m => ({role: m.role, content: m.content})), files: ids, mode: c.mode, conv: c.id}); }
   catch (e) { d = {error: LOST}; }
   if (d._status === 401) { location.reload(); return; }
-  if (d.reply) { ids.forEach(i => readIds.add(i)); c.messages.push({role: "assistant", content: d.reply, chat: true}); releaseFiles(c, sent); }
+  if (d.reply) { ids.forEach(i => readIds.add(i)); c.messages.push(Object.assign({role: "assistant", content: d.reply, chat: true}, d.open_sci ? {sci: d.open_sci} : {})); releaseFiles(c, sent); }
   else { c.messages.push({role: "assistant", content: d.error || "Une erreur est survenue.", err: true}); if (d.needs_key && conv === c) openSettings(); }
   endTurn(c);
 }

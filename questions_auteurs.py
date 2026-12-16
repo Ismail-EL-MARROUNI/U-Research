@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-from outils_recherche import NAME_PARTICLES, OPENALEX_URL, S2_URL, _fold, _http_json, author_match, name_variants
+from outils_recherche import NAME_PARTICLES, OPENALEX_URL, _fold, _http_json, author_match, name_variants
 from sources_articles import OA_SELECT, _oa_work, _search_hal
 from recherche_articles import search_papers
 from theses_emines import _GENERIC, _lead_keywords, _thesis_terms
@@ -114,9 +114,9 @@ def author_lookup(name: str) -> str:
 
 
 def author_lookup_result(name: str) -> tuple[str, bool]:
-    """Profil d'un chercheur + ses thèses, d'après OpenAlex, Semantic Scholar et HAL. Aucun texte n'est généré par l'IA.
+    """Profil d'un chercheur + ses thèses, d'après OpenAlex et HAL. Aucun texte n'est généré par l'IA.
     Renvoie (réponse, trouvé). Le nom est cherché sous plusieurs formes (« El Firdoussi », « Elfirdoussi »)."""
-    errors, authors, theses, s2 = {}, [], [], []
+    errors, authors, theses = {}, [], []
     seen_ids = set()
     for form in name_variants(name):
         try:
@@ -129,11 +129,6 @@ def author_lookup_result(name: str) -> tuple[str, bool]:
                     authors.append(a)
         except Exception as e:
             errors["OpenAlex"] = str(e)[:100] or e.__class__.__name__
-    try:  # Semantic Scholar : utile pour les chercheurs peu présents dans OpenAlex
-        r = _http_json(f"{S2_URL}/graph/v1/author/search", {"query": name, "limit": 10, "fields": "name,affiliations,paperCount,citationCount,hIndex,url"}).json()
-        s2 = [a for a in r.get("data", []) if author_match(name, a.get("name", ""))][:3]
-    except Exception as e:
-        errors["Semantic Scholar"] = str(e)[:100] or e.__class__.__name__
     authors = sorted(authors, key=lambda a: -(a.get("works_count") or 0))[:3]
     details = {}
     for a in authors:
@@ -161,12 +156,12 @@ def author_lookup_result(name: str) -> tuple[str, bool]:
                     seen.add(_fold(pp["title"]))
         except Exception as e:
             errors["OpenAlex (thèses)"] = str(e)[:100]
-    if not authors and not theses and not s2:
+    if not authors and not theses:
         if len(errors) >= 2:
             return ("Je n'ai pas pu joindre les bases scientifiques (" + "; ".join(f"{k} : {v}" for k, v in errors.items()) + "). Vérifiez la connexion internet puis réessayez.", False)
-        return (f"Je n'ai trouvé aucun chercheur nommé « {name.title()} » dans OpenAlex, Semantic Scholar ni HAL (thèses), même en essayant les variantes "
+        return (f"Je n'ai trouvé aucun chercheur nommé « {name.title()} » dans OpenAlex ni HAL (thèses), même en essayant les variantes "
                 f"d'écriture du nom ({', '.join(name_variants(name))}). Je ne donne donc aucune information sur cette personne : je n'invente rien. "
-                "Vérifiez l'orthographe, ou cherchez son nom dans l'onglet « Articles scientifiques », champ « Auteur » (Web of Science, EBSCO…).", False)
+                "Vérifiez l'orthographe, ou cherchez son nom dans l'rubrique « Recherche scientifique », champ « Auteur » (Web of Science, EBSCO…).", False)
     out = [f"Voici ce que j'ai trouvé dans les bases scientifiques pour « {name} » (aucune information n'est inventée) :"]
     srcs = []
     for a in authors:
@@ -185,13 +180,7 @@ def author_lookup_result(name: str) -> tuple[str, bool]:
                 srcs.append(pp["source"] + " : " + pp["url"])
     elif authors:
         out.append("\nAucune thèse écrite par cette personne n'a été trouvée dans HAL ni dans OpenAlex (elle peut en avoir encadré, ou sa thèse n'est pas déposée en ligne).")
-    if s2 and not authors:  # seulement dans Semantic Scholar
-        for a in s2:
-            aff = ", ".join(a.get("affiliations") or []) or "institution non précisée"
-            out.append(f"\n**{a.get('name')}** — {aff}\n{a.get('paperCount', '?')} travaux référencés, {a.get('citationCount', '?')} citations (Semantic Scholar)")
-            if a.get("url"):
-                srcs.append("Semantic Scholar : " + a["url"])
-    if len(authors) + (len(s2) if not authors else 0) > 1:
+    if len(authors) > 1:
         out.append("\nPlusieurs chercheurs portent ce nom : vérifiez l'institution pour savoir lequel vous intéresse.")
     out.append("\n**Sources :**\n" + "\n".join("- " + x for x in srcs))
     for k, v in errors.items():
@@ -203,11 +192,11 @@ _RESEARCH_RE = re.compile(r"\b(article|articles|publication|publications|etude|e
 
 
 def web_context(question: str) -> tuple[str, list]:
-    """Quelques articles trouvés en ligne pour ancrer la réponse (OpenAlex, HAL, Semantic Scholar)."""
+    """Quelques articles trouvés en ligne pour ancrer la réponse (OpenAlex, HAL)."""
     kws = _lead_keywords(question, 6)
     if not kws:
         return "", []
-    res = search_papers({"query": " ".join(kws), "limit": 6, "sources": ["openalex", "hal", "semantic"], "strict": False})
+    res = search_papers({"query": " ".join(kws), "limit": 6, "sources": ["openalex", "hal"], "strict": False})
     docs = [d for d in res.get("papers", []) if len({w for w in kws} & set(_thesis_terms(d["title"] + " " + d["abstract"]))) >= min(2, len(kws))][:5]
     if not docs:
         return "", []
@@ -279,14 +268,53 @@ def article_request(text: str) -> dict | None:
             inst = (re.search(_INST_WORDS, m.group(0)).group(0) + " " + m.group(1).strip()).strip().title().replace("Universite", "Université")
     if not (inst or y_from or y_to):
         return None  # pas de filtre : la réponse normale (avec les articles trouvés en ligne) suffit
+    return {"query": _topic_of(f, inst), "institution": inst, "year_from": y_from, "year_to": y_to}
+
+
+def _topic_of(f: str, inst: str = "") -> str:
+    """Sujet d'une demande d'articles : ce qui suit « sur », « concernant »…, sans les filtres ni les mots de liaison."""
     topic = ""
-    m = re.search(r"\b(?:sur|about|concernant|portant sur|dans le domaine (?:de|du|des)|en matiere de|on)\s+(?:le |la |les |l')?(.+)$", f)
+    m = re.search(r"\b(?:sur|about|concernant|portant sur|traitant de|dans le domaine (?:de|du|des)|en matiere de|on)\s+(?:le |la |les |l')?(.+)$", f)
     if m:
         topic = m.group(1)
         topic = re.split(r"\b(?:en|depuis|entre|avant|apres|publi\w*|de l'|a l'|chez|par)\b\s*(?:" + _YEAR + r"|l'|universite|um6p|emines|" + _INST_WORDS + r")", topic)[0]
-    topic = " ".join(w for w in re.findall(r"[a-z0-9-]+", topic) if w not in _STOP_TOPIC and not re.fullmatch(r"(?:19|20)\d{2}", w)
-                     and w not in _fold(inst).split())
-    return {"query": topic, "institution": inst, "year_from": y_from, "year_to": y_to}
+    return " ".join(w for w in re.findall(r"[a-z0-9-]+", topic) if w not in _STOP_TOPIC and not re.fullmatch(r"(?:19|20)\d{2}", w)
+                    and w not in _fold(inst).split())
+
+
+_LIST_OBJ = re.compile(r"\b(?:des|quelques|les|plusieurs|meilleurs?|derniers?|nouveaux|\d+)\s+(?:\w+\s+)?(?:articles?|publications?|papiers?|papers?|travaux|references?|theses?)\b"
+                       r"|\b(?:articles?|publications?|papiers?|papers?|references?|theses?|travaux)\s+(?:scientifiques?\s+|recents?\s+)?"
+                       r"(?:sur|concernant|a propos|portant|traitant|dans le domaine|en lien|lies?|de l'universite|de l'um6p|publies?|parus?)\b")
+
+
+def wants_article_list(text: str) -> bool:
+    """Le message demande une LISTE d'articles (« donne-moi des articles sur l'hydrogène vert »)."""
+    f = _fold(text)
+    if "emines" in f and re.search(r"\btheses?\b", f):
+        return False   # « thèses EMINES sur… » : vérification de piste, traitée ailleurs
+    if re.search(r"\b(?:cet|ce|cette|mon|ma|mes|ces)\s+(?:article|document|pdf|these|fichier)s?\b", f):
+        return False   # question sur un document joint
+    return bool(_LIST_OBJ.search(f) or article_request(text))
+
+
+def article_redirect(text: str) -> tuple[str, dict]:
+    """Demande d'articles dans le chat : on oriente vers « Recherche scientifique » (vraie recherche vérifiée), sans aucune liste
+    écrite par le modèle. Renvoie (message, champs à pré-remplir)."""
+    f = _fold(text)
+    req = dict(article_request(text) or {"query": _topic_of(f), "institution": "", "year_from": 0, "year_to": 0})
+    keep = set(req["query"].split())   # le sujet avec ses accents, tel que l'utilisateur l'a écrit (« hydrogène vert »)
+    words = [w for w in re.findall(r"[0-9A-Za-zÀ-ÿ-]+", re.sub(r"\b[ldjcsnmqt]['’]", " ", text, flags=re.I)) if _fold(w) in keep]
+    req["query"] = " ".join(dict.fromkeys(words)) or req["query"]
+    sujet = f" « {req['query']} »" if req["query"] else ""
+    lines = ["Pour obtenir des articles **vérifiés**, allez dans la rubrique **Recherche scientifique** (menu à gauche) :", "",
+             f"- tapez le sujet{sujet} dans le champ « Sujet » ;"]
+    if req["institution"] or req["year_from"] or req["year_to"]:
+        filt = [x for x in (req["institution"], f"années {req['year_from'] or '…'} à {req['year_to'] or '…'}" if (req["year_from"] or req["year_to"]) else "") if x]
+        lines.append("- ajoutez les filtres : " + ", ".join(filt) + " ;")
+    lines += ["- choisissez les sources (OpenAlex, HAL, Web of Science, EBSCO…) ;", "- cliquez sur « Rechercher ».", "",
+              "Je ne donne pas de liste d'articles dans le chat : ainsi, aucun article n'est inventé. "
+              "Le bouton ci-dessous ouvre la rubrique avec le sujet déjà écrit."]
+    return "\n".join(lines), {"query": req["query"], "institution": req["institution"], "year_from": req["year_from"] or "", "year_to": req["year_to"] or ""}
 
 
 def article_reply(req: dict) -> str:
@@ -306,9 +334,11 @@ def article_reply(req: dict) -> str:
         flt.append(f"sujet « {req['query']} »")
     papers = res.get("papers", [])[:10]
     head = "**Recherche d'articles** — filtres : " + ", ".join(flt) + "."
+    if res.get("error"):   # nom d'université incorrect (ou inconnu) : on le dit, sans aucun résultat
+        return head + "\n\n⚠️ " + res["error"] + "\n\nAucun article n'est affiché : je n'en invente aucun."
     if not papers:
         return (head + ("\n\n" + "\n".join("_" + n + "_" for n in res.get("notes", [])) if res.get("notes") else "") + "\n\nAucun article vérifié ne correspond à ces filtres dans les bases interrogées (" + ", ".join(res.get("sources", [])) + "). "
-                "Je n'en invente aucun. Essayez une période plus large, ou l'onglet « Articles scientifiques » pour choisir d'autres bases.")
+                "Je n'en invente aucun. Essayez une période plus large, ou l'rubrique « Recherche scientifique » pour choisir d'autres bases.")
     out = [head, "Chaque article ci-dessous a été vérifié un par un : " + " et ".join(
         x for x in ("son affiliation correspond à l'université" if req["institution"] else "",
                     "son année est dans la période demandée" if (req["year_from"] or req["year_to"]) else "") if x) + ".", ""]
@@ -317,5 +347,5 @@ def article_reply(req: dict) -> str:
         auth = ", ".join(p["authors"][:3]) + (" et al." if len(p["authors"]) > 3 else "")
         out.append(f"{i}. **{p['title']}** ({p['year'] or 's.d.'}) — {auth or 'auteurs non précisés'} — site : {p['source']}" + (f" — {link}" if link else ""))
     out += ["", *("_" + n + "_" for n in res.get("notes", []))] if res.get("notes") else []
-    out.append("\nPour trier ces résultats ou en voir plus : onglet « Articles scientifiques ».")
+    out.append("\nPour trier ces résultats ou en voir plus : rubrique « Recherche scientifique ».")
     return "\n".join(out)

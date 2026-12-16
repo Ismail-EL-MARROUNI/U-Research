@@ -9,15 +9,14 @@ import unicodedata
 from parametres import DATA_DIR, requests
 
 
-# RECHERCHE D'ARTICLES SCIENTIFIQUES (OpenAlex, Semantic Scholar, arXiv) + VEILLE
+# RECHERCHE D'ARTICLES SCIENTIFIQUES (OpenAlex, arXiv, HAL…) + VEILLE
 # ==========================================================================
 
 OPENALEX_URL = os.getenv("UR_OPENALEX_URL", "https://api.openalex.org")
-S2_URL = os.getenv("UR_S2_URL", "https://api.semanticscholar.org")
 ARXIV_URL = os.getenv("UR_ARXIV_URL", "http://export.arxiv.org/api/query")
 CROSSREF_URL = os.getenv("UR_CROSSREF_URL", "https://api.crossref.org")
 PAPER_HEADERS = {"User-Agent": "U-Research/1.0 (EMINES-UM6P; veille scientifique)"}
-SOURCE_NAMES = {"openalex": "OpenAlex", "semantic": "Semantic Scholar", "arxiv": "arXiv", "hal": "HAL (thèses et articles)",
+SOURCE_NAMES = {"openalex": "OpenAlex", "arxiv": "arXiv", "hal": "HAL (thèses et articles)",
                 "scopus": "Scopus / ScienceDirect (Elsevier)", "springer": "Springer Nature", "wos": "Web of Science (Clarivate)",
                 "ebsco": "EBSCOhost (EBSCO)"}
 HAL_URL = os.getenv("UR_HAL_URL", "https://api.archives-ouvertes.fr/search/")
@@ -28,7 +27,7 @@ WOS_EXPANDED_URL = os.getenv("UR_WOS_EXPANDED_URL", "https://wos-api.clarivate.c
 WOS_BUILTIN_KEY = "e97676a45624a4221bba1e1d1d2abab80b841994"  # clé Web of Science du projet (déjà branchée)
 EBSCO_URL = os.getenv("UR_EBSCO_URL", "https://eit.ebscohost.com/Services/SearchService.asmx")
 EBSCO_BUILTIN = "ns250984.main.eit|ebs6342"  # identifiants EIT du projet : profil (customerID.groupID.profileID)|mot de passe
-KEYED_SOURCES = ("scopus", "springer", "openalex", "wos", "ebsco", "semantic")
+KEYED_SOURCES = ("scopus", "springer", "openalex", "wos", "ebsco")
 SRC_KEYS_FILE = os.path.join(DATA_DIR, "cles_sources.json")
 EMINES_NAME = "Mohammed VI Polytechnic University"  # EMINES est l'école de management industriel de l'UM6P
 
@@ -58,7 +57,7 @@ def _src_key(name: str) -> str:
     if name in _retired():
         return ""
     key = os.getenv({"scopus": "ELSEVIER_API_KEY", "springer": "SPRINGER_API_KEY", "openalex": "OPENALEX_API_KEY",
-                     "wos": "WOS_API_KEY", "semantic": "S2_API_KEY"}.get(name, "X_NONE"), "")
+                     "wos": "WOS_API_KEY"}.get(name, "X_NONE"), "")
     return key or PROJECT_KEYS.get(name, "")
 
 
@@ -154,7 +153,7 @@ def src_status() -> dict:
 
 
 def _default_sources() -> list:
-    return ["openalex", "semantic", "arxiv", "hal"] + [n for n in ("scopus", "springer", "wos", "ebsco") if _src_key(n)]
+    return ["openalex", "arxiv", "hal"] + [n for n in ("scopus", "springer", "wos", "ebsco") if _src_key(n)]
 VEILLE_FILE = os.path.join(DATA_DIR, "veille.json")
 VEILLE_LOCK = threading.Lock()
 
@@ -186,8 +185,13 @@ def _paper(**kw) -> dict:
     base = {"title": "", "authors": [], "institutions": [], "year": None, "date": "", "venue": "", "citations": None,
             "doi": "", "url": "", "abstract": "", "oa_url": "", "wos_url": "", "wos_uid": "", "source": "", "oa_id": "", "rank": 0, "kind": "", "affil": ""}
     base.update(kw)
-    f = _fold(" ".join(base["institutions"]) + " " + str(base.pop("affil_text", "")))
-    base["_aff"] = " ".join(f.split())  # affiliations connues (servent à vérifier le filtre « Université »)
+    at = base.pop("affil_text", "")
+    segs = list(base["institutions"]) + (list(at) if isinstance(at, (list, tuple)) else [at])
+    base["_affs"] = [" ".join(_fold(x).split()) for x in segs if x and str(x).strip()]  # une affiliation par élément
+    base["_raw_affs"] = [str(x) for x in (at if isinstance(at, (list, tuple)) else [at]) if x and str(x).strip()]  # écrites par la source
+    f = " ".join(base["_affs"])
+    base["_aff"] = f  # affiliations connues (servent à vérifier le filtre « Université »)
+    base["_inst_ids"] = list(base.get("_inst_ids") or [])  # identifiants OpenAlex des établissements (et de leurs maisons mères)
     base["affil"] = "EMINES" if ("emines" in f or "industrial management" in f) else ("UM6P" if ("um6p" in f or "mohammed vi polytechnic" in f or "polytechnique mohammed vi" in f) else "")
     base["title"] = re.sub(r"\s+", " ", str(base["title"] or "")).strip()
     base["abstract"] = re.sub(r"\s+", " ", str(base["abstract"] or "")).strip()
@@ -196,50 +200,7 @@ def _paper(**kw) -> dict:
     return base
 
 
-# ---- Vérification des filtres « Université » et « Auteur » sur chaque article reçu ----
-# Pour UM6P et EMINES, les bases écrivent le nom de plusieurs façons : on les reconnaît toutes.
-_INST_GROUPS = [
-    {"names": {"emines", "emines um6p", "emines-um6p", "emines - um6p", "school of industrial management", "ecole de management industriel",
-               "emines school of industrial management", "emines - school of industrial management"},
-     "server": "Mohammed VI Polytechnic University", "text_required": True,
-     "variants": ["emines", "school of industrial management", "ecole de management industriel"]},
-    {"names": {"um6p", "universite mohammed vi polytechnique", "mohammed vi polytechnic university", "universite mohammed 6 polytechnique",
-               "mohammed 6 polytechnic university", "mohammed vi polytechnic", "universite polytechnique mohammed vi", "polytechnique mohammed vi"},
-     "server": "Mohammed VI Polytechnic University", "text_required": False,
-     "variants": ["um6p", "mohammed vi polytechnic", "mohammed 6 polytechnic", "mohammed vi polytech", "polytechnique mohammed vi",
-                  "polytechnique mohammed 6", "universite mohammed vi polytechnique", "mohamed vi polytechnic", "emines"]},
-]
-_INST_GENERIC = {"universite", "university", "univ", "de", "du", "des", "of", "the", "la", "le", "l", "d", "et", "and", "ecole", "school",
-                 "institut", "institute", "national", "nationale", "faculte", "faculty", "superieure", "superieur", "higher"}
-
-
-def institution_info(name: str) -> dict:
-    """Nom à envoyer aux bases + formes acceptées dans les affiliations des articles."""
-    f = " ".join(re.findall(r"[a-z0-9]+", _fold(name)))
-    for g in _INST_GROUPS:
-        if f in {" ".join(re.findall(r"[a-z0-9]+", n)) for n in g["names"]}:
-            return {"server": g["server"], "variants": g["variants"], "text_required": g["text_required"], "known": True}
-    variants = [f] if f else []
-    acr = re.findall(r"\(([^)]{2,15})\)", str(name))  # « Université Cadi Ayyad (UCA) » : le sigle compte aussi
-    variants += [" ".join(re.findall(r"[a-z0-9]+", _fold(a))) for a in acr]
-    return {"server": re.sub(r"\s*\([^)]*\)", "", str(name)).strip() or str(name), "variants": [v for v in variants if v],
-            "text_required": False, "known": False}
-
-
-def inst_match(aff: str, name: str) -> bool:
-    """L'affiliation (texte déjà sans accents) correspond-elle à l'établissement demandé ?"""
-    aff = " " + " ".join(re.findall(r"[a-z0-9]+", _fold(aff))) + " "
-    if not aff.strip():
-        return False
-    info = institution_info(name)
-    if any(f" {v} " in aff for v in info["variants"]):
-        return True
-    if info["known"]:
-        return False
-    toks = [t for t in re.findall(r"[a-z0-9]+", _fold(name)) if t not in _INST_GENERIC]
-    return bool(toks) and all(f" {t} " in aff for t in toks)  # tous les mots distinctifs du nom, dans n'importe quel ordre
-
-
+# ---- Vérification du filtre « Auteur » sur chaque article reçu (le filtre « Université » est dans universites.py) ----
 # Particules des noms (arabes, français, néerlandais…) : « El Firdoussi » = « Elfirdoussi » = « El-Firdoussi »
 NAME_PARTICLES = {"el", "al", "ben", "bel", "ibn", "bin", "ait", "ou", "bou", "abou", "abu", "ould", "ag", "de", "da", "di", "du", "van", "von", "der", "del", "dos", "le", "la", "mc", "mac"}
 
@@ -338,7 +299,6 @@ _KEY_ALIASES = {
     "springer": ["springer", "springer nature", "springernature", "springer link", "springerlink"],
     "wos": ["web of science", "wos", "clarivate", "webofscience", "web of science clarivate"],
     "ebsco": ["ebsco", "ebscohost", "ebsco host", "ebsco eit"],
-    "semantic": ["semantic scholar", "semanticscholar", "s2"],
     "openalex": ["openalex", "open alex"],
 }
 _NO_KEY = {"hal": "HAL", "arxiv": "arXiv", "crossref": "Crossref", "google scholar": "Google Scholar"}
